@@ -1,0 +1,33 @@
+No syntax errors detected in siteworks-universal-form-protection/uninstall.php
+No syntax errors detected in siteworks-universal-form-protection/includes/core.php
+No syntax errors detected in siteworks-universal-form-protection/includes/config.php
+No syntax errors detected in siteworks-universal-form-protection/includes/admin.php
+No syntax errors detected in siteworks-universal-form-protection/includes/integrations.php
+No syntax errors detected in siteworks-universal-form-protection/includes/updates.php
+No syntax errors detected in siteworks-universal-form-protection/siteworks-universal-form-protection.php
+No syntax errors detected in tools/sign.php
+No syntax errors detected in tools/keygen.php
+No syntax errors detected in tests/smoke.php
+PASS frontend JavaScript syntax
+PASS No enforcement before credentials tested
+PASS Enforcement after credential verification
+PASS Existing CAPTCHA field recognized
+PASS Existing WPForms option recognized
+PASS Normal form not classified as CAPTCHA
+PASS Missing token rejected without network call
+PASS Oversized token rejected without network call
+PASS Valid token and context accepted
+PASS Wrong hostname rejected
+PASS Wrong action rejected
+PASS Replay/expiry rejected even with availability policy
+PASS Invalid secret not outage
+PASS Sensitive endpoint fails closed during outage
+PASS Explicit contact availability policy works
+PASS Missing token never accepted in outage
+PASS Signed manifest accepted
+PASS Tampered manifest rejected
+PASS Wrong tag rejected
+PASS Wrong repository rejected
+PASS Incompatible PHP rejected
+SKIP ZipArchive runtime tests: PHP extension not installed
+20 assertions passed

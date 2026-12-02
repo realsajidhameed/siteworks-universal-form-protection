@@ -92,17 +92,20 @@ final class Updates {
     public function manual(): void {
         if (!current_user_can('update_plugins')||!current_user_can('manage_options')) wp_die('Forbidden.','',['response'=>403]); check_admin_referer('swufp_check_updates');
         delete_site_transient('swufp_release'); delete_site_transient('update_plugins'); wp_update_plugins();
-        wp_safe_redirect(add_query_arg(['page'=>'swufp','swufp_notice'=>'checked'],admin_url('options-general.php'))); exit;
+        wp_safe_redirect(add_query_arg(['page'=>'swufp','tab'=>'updates','swufp_notice'=>'checked'],admin_url('options-general.php'))); exit;
     }
     public static function panel(): void {
-        echo '<p>Installed: <strong>'.esc_html(SWUFP_VERSION).'</strong> · Repository: '.esc_html(self::repo()).'</p>';
-        if (!self::ready()) { echo '<p>Update trust not configured (requires a pinned signing public key, Sodium and ZipArchive). See release setup guide. No unverified updates are accepted.</p>'; return; }
+        $ready=self::ready();
+        echo '<dl class="swufp-facts swufp-update-facts"><div><dt>Installed version</dt><dd>v'.esc_html(SWUFP_VERSION).'</dd></div><div><dt>GitHub repository</dt><dd>'.esc_html(self::repo()).'</dd></div><div><dt>Update verification</dt><dd><span class="swufp-pill '.($ready?'is-good':'is-caution').'">'.($ready?'Configured':'Not configured').'</span></dd></div></dl>';
+        if (!$ready) { echo '<div class="swufp-alert is-warning"><strong>Update verification is not ready.</strong> A pinned signing public key, PHP Sodium and ZipArchive are required. See the release setup guide. Unverified updates are not accepted.</div>'; return; }
         if (!current_user_can('update_plugins')) { echo '<p>Updates are managed by an administrator with plugin-update permission.</p>'; return; }
         $m=get_site_transient('swufp_release');
-        if (is_array($m)&&isset($m['error'])) echo '<p>'.esc_html($m['error']).'</p>';
-        elseif (is_array($m)&&isset($m['version'])) echo '<p>Latest verified compatible release: <strong>'.esc_html($m['version']).'</strong></p>';
-        echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" class="swufp-inline"><input type="hidden" name="action" value="swufp_check_updates">'; wp_nonce_field('swufp_check_updates'); echo '<button class="button">Check for Updates</button></form>';
+        if (is_array($m)&&isset($m['error'])) echo '<div class="swufp-alert is-warning">'.esc_html($m['error']).'</div>';
+        elseif (is_array($m)&&isset($m['version'])) echo '<p>Latest verified compatible release: <strong>v'.esc_html($m['version']).'</strong></p>';
+        else echo '<p>No recent cached release check. Use Check for Updates to refresh.</p>';
+        echo '<div class="swufp-actions"><form method="post" action="'.esc_url(admin_url('admin-post.php')).'" class="swufp-inline"><input type="hidden" name="action" value="swufp_check_updates">'; wp_nonce_field('swufp_check_updates'); echo '<button type="submit" class="swufp-btn swufp-btn-secondary">Check for Updates</button></form>';
         $updates=get_site_transient('update_plugins'); $file=plugin_basename(SWUFP_FILE);
-        if (is_object($updates)&&isset($updates->response[$file])) { $url=wp_nonce_url(self_admin_url('update.php?action=upgrade-plugin&plugin='.rawurlencode($file)),'upgrade-plugin_'.$file); echo '<a class="button button-primary" href="'.esc_url($url).'">Update Now</a>'; }
+        if (is_object($updates)&&isset($updates->response[$file])) { $url=wp_nonce_url(self_admin_url('update.php?action=upgrade-plugin&plugin='.rawurlencode($file)),'upgrade-plugin_'.$file); echo '<a class="swufp-btn swufp-btn-primary" href="'.esc_url($url).'">Update Now</a>'; }
+        echo '</div>';
     }
 }

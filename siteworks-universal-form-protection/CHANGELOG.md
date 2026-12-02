@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 — administration redesign
+- Separate overview, protection settings, inventory and update screens.
+- Scoped custom responsive styling, accessible navigation, clear safety and setup guidance.
+- Preserve existing settings, credentials and server-side protection behavior; restrict admin challenge assets to the settings screen.
+- Correctly return to the relevant screen after admin actions.
+
 ## 1.0.0 — staging candidate
 - Default non-enforcing discovery mode and opt-in integrations.
 - Cloudflare connection test and server-side token, hostname and action validation.

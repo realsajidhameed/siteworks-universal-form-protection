@@ -2,7 +2,7 @@
 Contributors: siteworks
 Requires at least: 6.5
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,5 +28,7 @@ Turnstile checks are performed over HTTPS, with exact hostname/action checks. Fa
 Update trust is intentionally disabled until the owner pins their public signing key (repository: realsajidhameed/siteworks-universal-form-protection). Sodium and ZipArchive PHP extensions are required for updates. See GITHUB-SETUP.md in the source distribution. Standard WordPress update UI is used; do not enable automatic installation until staging verification. No GitHub token is required on sites.
 
 == Changelog ==
+= 1.0.1 =
+Redesigned administration: Overview, Protection settings, Form inventory and Updates. Scoped responsive styles, clearer setup and status labels, and tab-specific action redirects. No new form adapters.
 = 1.0.0 =
 Initial staging candidate. Not yet tested in a live WordPress/form-builder/browser environment.

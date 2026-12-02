@@ -42,7 +42,8 @@
   function candidate(f){
     const e=endpoint(f);if(!e||noise(f)||nativeProvider(f)||existingCaptcha(f)!=='None'||f.querySelector(sensitive))return null;
     if(!f.querySelector('input[type=email],input[name*="email" i]'))return null;
-    if(!/contact|inquir|enquir|quote|lead|message|feedback|newsletter|assistance|application|request/i.test(e.handler)||/payment|checkout|donat|webhook|callback|renew|subscription|cart|order|login|register|password|auth|token|booking|reserv|delete|upload|import|export|sync|cron|api|admin|update|save|refund|stripe|paypal/i.test(e.handler))return null;
+    if(/^(?:wp_|woocommerce|wc_|heartbeat|rest_|elementor|wpforms|wpcf7|jet_|fluentform|swufp)/i.test(e.handler))return null;
+    if(!/contact|inquir|enquir|quote|lead|message|feedback|newsletter|assistance|application|request|(?:^|[_-])get[_-]?info(?:$|[_-])/i.test(e.handler)||/payment|checkout|donat|webhook|callback|renew|subscription|cart|order|login|register|password|auth|token|booking|reserv|delete|upload|import|export|sync|cron|api|admin|update|save|refund|stripe|paypal/i.test(e.handler))return null;
     return e;
   }
   function custom(f){

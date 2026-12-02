@@ -1,0 +1,91 @@
+v1.0.5 isolated test results
+PASS No enforcement before credentials tested
+PASS Enforcement after credential verification
+PASS Existing CAPTCHA field recognized
+PASS Existing WPForms option recognized
+PASS Normal form not classified as CAPTCHA
+PASS Missing token rejected without network call
+PASS Oversized token rejected without network call
+PASS Valid token and context accepted
+PASS Wrong hostname rejected
+PASS Wrong action rejected
+PASS Replay/expiry rejected even with availability policy
+PASS Invalid secret not outage
+PASS Sensitive endpoint fails closed during outage
+PASS Explicit contact availability policy works
+PASS Missing token never accepted in outage
+PASS Signed manifest accepted
+PASS Tampered manifest rejected
+PASS Wrong tag rejected
+PASS Wrong repository rejected
+PASS Incompatible PHP rejected
+SKIP ZipArchive runtime tests: PHP extension not installed
+PASS Dedicated inquiry action recognized
+PASS Get-info inquiry candidate freepack_getinfo
+PASS Get-info inquiry candidate site_get_info
+PASS Get-info inquiry candidate site-get-info
+PASS Excluded action payment_getinfo
+PASS Excluded action wp_getinfo
+PASS Excluded action freepack_getinfo_save
+PASS Excluded action freepack_getinformation
+PASS Excluded action forgetinfo
+PASS Transaction action excluded
+PASS Internal plugin action excluded
+PASS Unknown route excluded
+PASS Unsafe action syntax excluded
+PASS Approved POST handler registered for both auth states
+PASS Trusted code declaration registered
+PASS Unapproved request cannot register handler
+PASS Transaction declaration not enrolled
+PASS Gate has earliest hook priority
+PASS Direct approved-handler POST without token blocked
+PASS Non-POST approved-handler request blocked
+PASS Approved handler accepts matching valid token
+PASS Cross-handler token rejected
+PASS Safety hold excludes approved handler
+PASS Safety hold preserves independent trusted handler
+PASS Safety-held handler has no validation hook
+PASS Approved FreePack handler registered for both auth states
+PASS FreePack direct POST without token rejected
+PASS FreePack matching token allowed
+PASS DDSi native support detected while disabled
+PASS Native provider is scoped to contact and careers
+PASS Native provider does not apply to checkout
+PASS Native active state reported without keys
+PASS Theme with unrelated slug not classified as DDSi
+PASS Admin toolbar observation filtered
+PASS Invalid metadata normalized
+PASS Old records are not represented as newly verified
+PASS Developer API leaves forms alone unless explicitly selected
+PASS Explicit developer opt-in requires token
+PASS Developer handler accepts matching token
+PASS Developer handler rejects token from another form
+PASS Trusted handler preserves existing native CAPTCHA
+PASS Developer form identifier validated
+PASS Developer form exclusion preserves original submission
+PASS Discovery mode developer API has no enforcement
+64 assertions passed
+PASS Appearance-only save keeps existing verified protection
+PASS Changed credentials pause enforcement without erasing integrations
+PASS Unverified keys cannot enable protection
+PASS No selected integrations rejected
+PASS Initial enable needs review
+PASS Reviewed verified configuration enables protection
+PASS Ordinary settings save does not repeat review
+PASS New sensitive integration needs review
+PASS Unsafe new developer mapping rejected
+PASS Invalid nonce prevents change
+PASS Unauthorized settings action denied
+PASS Conflicting observation creates persistent safety hold
+PASS Clearing observations does not silently clear hold
+PASS Pause leaves keys and adapters intact
+PASS Toolbar search never retained
+PASS Native and same-page diagnostics retained
+PASS Additional form builder retained
+PASS Read-only discovery cannot enable protection
+PASS FreePack candidate retained without auto-enrollment
+PASS FreePack requires explicit review
+PASS Reviewed FreePack handler can be approved
+21 admin assertions passed
+PASS 33 mocked Chromium browser assertions
+PASS PHP and JS syntax and production build

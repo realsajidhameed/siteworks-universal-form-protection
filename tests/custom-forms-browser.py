@@ -15,4 +15,4 @@ with sync_playwright() as p:
     result = page.locator('body').get_attribute('data-test-result')
     browser.close()
     print(result)
-    assert result == 'PASS 27 assertions'
+    assert result == 'PASS 33 assertions'

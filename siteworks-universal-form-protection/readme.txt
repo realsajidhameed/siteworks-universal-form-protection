@@ -2,7 +2,7 @@
 Contributors: siteworks
 Requires at least: 6.5
 Requires PHP: 8.2
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,8 @@ Turnstile checks are performed over HTTPS, with exact hostname/action checks. Fa
 Update trust is intentionally disabled until the owner pins their public signing key (repository: realsajidhameed/siteworks-universal-form-protection). Sodium and ZipArchive PHP extensions are required for updates. See GITHUB-SETUP.md in the source distribution. Standard WordPress update UI is used; do not enable automatic installation until staging verification. No GitHub token is required on sites.
 
 == Changelog ==
+= 1.0.5 =
+* Recognize getinfo, get_info and get-info inquiry actions in dedicated custom POST forms, including FreePack. Keep explicit administrator approval and sensitive-workflow exclusions. Align browser and server reserved-prefix checks.
 = 1.0.4 =
 * Detailed form discovery and DDSi native CAPTCHA recognition, developer integration API and improved inventory.
 = 1.0.2 =

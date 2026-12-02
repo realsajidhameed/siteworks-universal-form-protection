@@ -35,6 +35,8 @@ function esc_html($s){return $s;}
 function wp_die($message,$title='',$args=[]){throw new RuntimeException((string)($args['response']??500));}
 function wp_send_json_error($data,$status){throw new RuntimeException((string)$status);}
 check('Dedicated inquiry action recognized',CustomForms::safeAction('post','ia_submit_inquiry'));
+foreach (['freepack_getinfo','site_get_info','site-get-info'] as $action) check('Get-info inquiry candidate '.$action,CustomForms::safeAction('post',$action));
+foreach (['payment_getinfo','wp_getinfo','freepack_getinfo_save','freepack_getinformation','forgetinfo'] as $action) check('Excluded action '.$action,!CustomForms::safeAction('post',$action));
 check('Transaction action excluded',!CustomForms::safeAction('post','ia_donation_request'));
 check('Internal plugin action excluded',!CustomForms::safeAction('ajax','wpforms_contact'));
 check('Unknown route excluded',!CustomForms::safeAction('rest','contact'));
@@ -65,6 +67,11 @@ $reflection=new ReflectionProperty(CustomForms::class,'resolved'); $reflection->
 $held=CustomForms::rules(); check('Safety hold excludes approved handler',!in_array('ia_submit_inquiry',array_column($held,'action'),true));
 check('Safety hold preserves independent trusted handler',in_array('site_quote_request',array_column($held,'action'),true));
 $GLOBALS['hooks']=[]; CustomForms::register(); check('Safety-held handler has no validation hook',!isset($GLOBALS['hooks']['admin_post_nopriv_ia_submit_inquiry']));
+$GLOBALS['options']['swufp_settings']['auto_custom']['post:freepack_getinfo']=['kind'=>'post','action'=>'freepack_getinfo'];(new ReflectionProperty(Settings::class,'cached'))->setValue(null,null);$reflection->setValue(null,null);CustomForms::register();
+check('Approved FreePack handler registered for both auth states',isset($GLOBALS['hooks']['admin_post_freepack_getinfo'],$GLOBALS['hooks']['admin_post_nopriv_freepack_getinfo']));
+$freepackGate=$GLOBALS['hooks']['admin_post_nopriv_freepack_getinfo'][0];$_SERVER['REQUEST_METHOD']='POST';$_POST=[];$blocked=false;try{$freepackGate();}catch(RuntimeException $e){$blocked=$e->getMessage()==='403';}check('FreePack direct POST without token rejected',$blocked);
+$_POST=[Verify::FIELD=>'test-token'];mock(['success'=>true,'hostname'=>'example.com','action'=>Verify::action(CustomForms::scope('post','freepack_getinfo'))]);$allowed=true;try{$freepackGate();}catch(RuntimeException $e){$allowed=false;}check('FreePack matching token allowed',$allowed);
+
 // Discovery is read-only and does not grant handler authorization.
 function get_template(){return $GLOBALS['theme']??'other';}
 function is_page($pages){return in_array($GLOBALS['page']??'',(array)$pages,true);}

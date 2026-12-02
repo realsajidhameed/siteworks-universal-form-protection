@@ -42,4 +42,10 @@ $rows=array_values(get_option('swufp_inventory',[]));check('Toolbar search never
 $byId=array_column($rows,null,'id');check('Native and same-page diagnostics retained',$byId['intake']['reason']==='native_available'&&$byId['job']['files']===true&&$byId['job']['transport']==='same-page');
 check('Additional form builder retained',$byId['quote']['type']==='Bricks');
 check('Read-only discovery cannot enable protection',get_option('swufp_settings')['mode']==='discovery');
+$GLOBALS['options']['swufp_settings']['mode']='smart';fresh();
+$_POST=['nonce'=>'swufp_inventory','items'=>json_encode([['path'=>'/','type'=>'Custom','id'=>'freepack','status'=>'Custom handler candidate','kind'=>'post','handler'=>'freepack_getinfo','method'=>'POST','transport'=>'admin-post','captcha'=>'None','reason'=>'candidate']])];try{$admin->inventory();}catch(JsonResult $r){}
+$id=hash('sha256','/|Custom|freepack');
+check('FreePack candidate retained without auto-enrollment',get_option('swufp_inventory')[$id]['handler']==='freepack_getinfo'&&!isset(get_option('swufp_settings')['auto_custom']['post:freepack_getinfo']));
+$r=request('approveCustom','swufp_approve_custom',['record'=>$id]);check('FreePack requires explicit review',$r['notice']==='custom_invalid');
+$r=request('approveCustom','swufp_approve_custom',['record'=>$id,'reviewed'=>'1']);check('Reviewed FreePack handler can be approved',$r['notice']==='custom_approved'&&get_option('swufp_settings')['auto_custom']['post:freepack_getinfo']['action']==='freepack_getinfo');
 echo "$count admin assertions passed\n";

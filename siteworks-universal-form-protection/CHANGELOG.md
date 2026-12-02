@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 — FreePack inquiry compatibility
+- Recognize token-delimited getinfo, get_info and get-info action names in browser and server eligibility checks.
+- Align browser reserved-action prefix exclusions with the server.
+- Preserve existing approval, sensitive-workflow exclusions, settings and updater. No automatic enrollment.
+
 ## 1.0.4 — smarter discovery and handler compatibility
 - Recognize DDSi native CAPTCHA availability and configuration without changing theme settings.
 - Classify same-page POST, REST, external, JavaScript and file-upload forms; expand builder and per-form CAPTCHA recognition.

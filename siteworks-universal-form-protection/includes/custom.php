@@ -9,7 +9,7 @@ final class CustomForms {
         // Conservative candidate filter, not a proof that a handler is safe.
         if (preg_match('/^(?:wp_|woocommerce|wc_|heartbeat|rest_|elementor|wpforms|wpcf7|jet_|fluentform|swufp)/i',$action)) return false;
         if (preg_match('/payment|checkout|donat|webhook|callback|renew|subscription|cart|order|login|register|password|auth|token|booking|reserv|delete|upload|import|export|sync|cron|api|admin|update|save|refund|stripe|paypal/i',$action)) return false;
-        return (bool)preg_match('/contact|inquir|enquir|quote|lead|message|feedback|newsletter|assistance|application|request/i',$action);
+        return (bool)preg_match('/contact|inquir|enquir|quote|lead|message|feedback|newsletter|assistance|application|request|(?:^|[_-])get[_-]?info(?:$|[_-])/i',$action);
     }
     public static function key(string $kind,string $action): string { return $kind.':'.$action; }
     public static function scope(string $kind,string $action): string { return 'custom:'.$kind.':'.$action; }

@@ -99,6 +99,6 @@ final class Frontend {
     }
     public static function marker(string $scope): string {
         self::enqueue();
-        return '<div class="swufp-challenge" data-swufp-action="'.esc_attr(Verify::action($scope)).'"><div class="swufp-widget"></div><input type="hidden" name="'.Verify::FIELD.'" value=""><p class="swufp-status" role="status" aria-live="polite"></p><button type="button" class="swufp-retry">'.esc_html__('Refresh security verification','siteworks-universal-form-protection').'</button><noscript>'.esc_html__('JavaScript is required for security verification.','siteworks-universal-form-protection').'</noscript></div>';
+        return '<div class="swufp-challenge" data-swufp-action="'.esc_attr(Verify::action($scope)).'"><div class="swufp-widget"></div><input type="hidden" name="'.Verify::FIELD.'" value=""><p class="swufp-status" role="status" aria-live="polite"></p><a href="#" role="button" class="swufp-retry">'.esc_html__('Refresh security verification','siteworks-universal-form-protection').'</a><noscript>'.esc_html__('JavaScript is required for security verification.','siteworks-universal-form-protection').'</noscript></div>';
     }
 }

@@ -16,7 +16,9 @@ jobs:
         run: |
           find siteworks-universal-form-protection tools tests -name '*.php' -print0 | xargs -0 -n1 php -l
           node --check siteworks-universal-form-protection/assets/frontend.js
+          node --check siteworks-universal-form-protection/assets/admin.js
           php tests/smoke.php
+          php tests/admin-smoke.php
       - name: Build package
         run: python3 tools/build.py
   release:

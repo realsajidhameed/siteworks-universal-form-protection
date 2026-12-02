@@ -60,4 +60,9 @@ check('Approved handler accepts matching valid token',$allowed);
 mock(['success'=>true,'hostname'=>'example.com','action'=>Verify::action('custom:post:another_contact')]);$blocked=false;
 try{$gate();}catch(RuntimeException $e){$blocked=$e->getMessage()==='403';}
 check('Cross-handler token rejected',$blocked);
+$GLOBALS['options']['swufp_custom_holds']=['post:ia_submit_inquiry'=>['reason'=>'Possible conflict','time'=>time()]];
+$reflection=new ReflectionProperty(CustomForms::class,'resolved'); $reflection->setValue(null,null);
+$held=CustomForms::rules(); check('Safety hold excludes approved handler',!in_array('ia_submit_inquiry',array_column($held,'action'),true));
+check('Safety hold preserves independent trusted handler',in_array('site_quote_request',array_column($held,'action'),true));
+$GLOBALS['hooks']=[]; CustomForms::register(); check('Safety-held handler has no validation hook',!isset($GLOBALS['hooks']['admin_post_nopriv_ia_submit_inquiry']));
 echo "$count assertions passed\n";

@@ -1,0 +1,10 @@
+SiteWorks Universal Form Protection v1.0.3 — staging candidate
+Baseline: original configured v1.0.0 source + v1.0.1 and v1.0.2 patches supplied in this conversation.
+PHP syntax: passed (plugin, tools, tests).
+JavaScript syntax: passed (frontend.js, admin.js).
+Isolated PHP verification, release manifest, and custom rules: 37 assertions passed.
+Isolated PHP admin settings, permissions, nonces, safety holds: 14 assertions passed.
+Mocked Chromium custom form fixture: 13 assertions passed, including original submit event and original form fields, original button count, dynamic forms and exclusions.
+Mocked Chromium admin fixture: passed credential save, challenge/verification, enable prerequisites, preservation of input on validation failure, AJAX navigation, update trust diagnostics, responsive width, pause; no JS exceptions. Actual PHP-generated interface, simulated WordPress responses, mocked Cloudflare API, no live HTTP requests; history methods mocked in the browser fixture.
+Build: tag v1.0.3 matched version; ZIP built. Source patch excludes config.php to preserve the locally pinned signing key.
+Not verified: live WordPress, form builder version compatibility, real custom submissions, real Turnstile, payment and booking flows, site cache behavior, live GitHub release/upgrades. ZipArchive runtime tests skipped: extension unavailable in this environment. No claim of zero regressions or universal coverage.

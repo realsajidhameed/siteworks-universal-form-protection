@@ -15,7 +15,7 @@ final class CustomForms {
     public static function scope(string $kind,string $action): string { return 'custom:'.$kind.':'.$action; }
     public static function rules(): array {
         if (self::$resolved!==null) return self::$resolved;
-        $s=Settings::get(); $rules=[];
+        $s=Settings::get(); $rules=[]; $holds=(array)get_option('swufp_custom_holds',[]);
         if (!Settings::enabled('custom')) return [];
         // Explicit legacy mappings remain authoritative; do not silently change existing policies.
         foreach ((array)$s['custom'] as $r) if (is_array($r) && isset($r['kind'],$r['action'],$r['selector'])) $rules[self::key($r['kind'],$r['action'])]=$r;
@@ -25,8 +25,9 @@ final class CustomForms {
         foreach (array_merge((array)$s['auto_custom'],is_array($declared)?$declared:[]) as $r) {
             if (!is_array($r)||!is_string($r['kind']??null)||!is_string($r['action']??null)||!self::safeAction($r['kind'],$r['action'])) continue;
             $key=self::key($r['kind'],$r['action']);
-            if (!isset($rules[$key])) $rules[$key]=['kind'=>$r['kind'],'action'=>$r['action'],'selector'=>''];
+            if (!isset($rules[$key]) && !isset($holds[$key])) $rules[$key]=['kind'=>$r['kind'],'action'=>$r['action'],'selector'=>''];
         }
+        foreach ($holds as $key=>$hold) unset($rules[$key]);
         return self::$resolved=array_values($rules);
     }
     public static function register(): void {

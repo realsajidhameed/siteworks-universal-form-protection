@@ -25,3 +25,14 @@ Run on every relevant form builder version and supported PHP/WordPress version. 
 - Verify dynamic forms, existing CAPTCHA, payment/donation and booking routes remain unaffected. If an approved handler gains another CAPTCHA or new incompatible caller, remove its SiteWorks approval before deploying the change.
 - Remove the approval and purge cache; confirm original behavior. Pause and emergency override must also restore original behavior.
 - For custom scripts or raw REST/PHP endpoints not recognized, leave unchanged until a dedicated integration is reviewed.
+
+## v1.0.3 compatibility gates
+- Test one protected form at a time on staging. Record baseline behavior before enabling protection.
+- Check normal success, field-level errors, failed challenge and recovery, CAPTCHA expiry, repeated submissions, multi-step controls, uploads if applicable, redirects, email and CRM delivery, database entries, and browser back/refresh.
+- Verify existing CAPTCHA forms and intentionally excluded endpoints retain their exact prior behavior. Test both guest and authenticated submissions.
+- Verify unrelated cart, booking, payment, webhook, and automation workflows are unaffected.
+- For each custom handler, inspect its server callback and every caller. Confirm the submitted token is serialized, no existing CAPTCHA is present, and the endpoint is not shared with automated/non-browser callers. Approval applies to the entire handler.
+- After observing a conflicting form as admin, check the handler safety hold and purge the site/CDN cache; the endpoint must no longer enforce SiteWorks protection. Clear inventory must not resume a hold. Remove and reapprove only after review.
+- Check AJAX setup, nonce expiration, connection errors, saved credential persistence, browser navigation, and responsive layout with actual WordPress admin styling and plugins.
+- Check signed release installation on staging with Sodium and ZipArchive, then verify settings and signing key survive the upgrade.
+- Pause protection and purge all caches immediately if a regression is found. Do not roll out portfolio-wide until tests pass.

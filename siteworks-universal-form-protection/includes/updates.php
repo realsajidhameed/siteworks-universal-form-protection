@@ -11,6 +11,7 @@ final class Updates {
         add_filter('update_plugins_github.com',[$this,'offer'],10,4);
         add_filter('upgrader_pre_download',[$this,'download'],PHP_INT_MAX,4);
         add_action('admin_post_swufp_check_updates',[$this,'manual']);
+        add_action('wp_ajax_swufp_check_updates',[$this,'manual']);
     }
     private static function failure(string $msg): \WP_Error { return new \WP_Error('swufp_update',$msg); }
     private static function asset(string $tag,string $name): string { return 'https://github.com/'.self::repo().'/releases/download/'.$tag.'/'.$name; }
@@ -90,14 +91,16 @@ final class Updates {
         } finally { $z->close(); }
     }
     public function manual(): void {
+        if (($_SERVER['REQUEST_METHOD']??'')!=='POST') wp_die('POST required.','',['response'=>405]);
         if (!current_user_can('update_plugins')||!current_user_can('manage_options')) wp_die('Forbidden.','',['response'=>403]); check_admin_referer('swufp_check_updates');
         delete_site_transient('swufp_release'); delete_site_transient('update_plugins'); wp_update_plugins();
+        if (wp_doing_ajax()) wp_send_json_success(['tab'=>'updates','notice'=>'checked']);
         wp_safe_redirect(add_query_arg(['page'=>'swufp','tab'=>'updates','swufp_notice'=>'checked'],admin_url('options-general.php'))); exit;
     }
     public static function panel(): void {
         $ready=self::ready();
         echo '<dl class="swufp-facts swufp-update-facts"><div><dt>Installed version</dt><dd>v'.esc_html(SWUFP_VERSION).'</dd></div><div><dt>GitHub repository</dt><dd>'.esc_html(self::repo()).'</dd></div><div><dt>Update verification</dt><dd><span class="swufp-pill '.($ready?'is-good':'is-caution').'">'.($ready?'Configured':'Not configured').'</span></dd></div></dl>';
-        if (!$ready) { echo '<div class="swufp-alert is-warning"><strong>Update verification is not ready.</strong> A pinned signing public key, PHP Sodium and ZipArchive are required. See the release setup guide. Unverified updates are not accepted.</div>'; return; }
+        if (!$ready) { echo '<dl class="swufp-facts">'; foreach (['Signing public key'=>strlen((string)base64_decode(self::publicKey(),true))===32,'PHP Sodium'=>function_exists('sodium_crypto_sign_verify_detached'),'PHP ZipArchive'=>class_exists('ZipArchive'),'Repository identity'=>preg_match('~^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$~D',self::repo())===1] as $label=>$ok) echo '<div><dt>'.esc_html($label).'</dt><dd>'.($ok?'Ready':'Missing or invalid').'</dd></div>'; echo '</dl>'; echo '<div class="swufp-alert is-warning"><strong>Update verification is not ready.</strong> A pinned signing public key, PHP Sodium and ZipArchive are required. See the release setup guide. Unverified updates are not accepted.</div>'; return; }
         if (!current_user_can('update_plugins')) { echo '<p>Updates are managed by an administrator with plugin-update permission.</p>'; return; }
         $m=get_site_transient('swufp_release');
         if (is_array($m)&&isset($m['error'])) echo '<div class="swufp-alert is-warning">'.esc_html($m['error']).'</div>';

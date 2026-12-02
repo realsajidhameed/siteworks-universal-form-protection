@@ -2,7 +2,7 @@
 Contributors: siteworks
 Requires at least: 6.5
 Requires PHP: 8.2
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Staging candidate: discover website forms and optionally protect supported handl
 3. Save production-style Turnstile keys configured for the staging hostname. Do not use production credentials on untrusted staging sites.
 4. Complete the connection test using a real challenge. SiteWorks verifies success, hostname and action on the server.
 5. While signed in as an administrator, visit pages and open popups to populate the inventory. Export CSV if desired. The inventory is limited to 500 observed items and is not a full site crawler.
-6. Select one integration, acknowledge the staging tests, and enable Smart protection. Purge all page caches after a setting change. Test successful and missing-token submissions; confirm emails/entries and other workflows. Repeat per adapter.
+6. Select one integration, acknowledge the staging tests, and click Enable protection. Purge all page caches after a setting change. Test successful and missing-token submissions; confirm emails/entries and other workflows. Repeat per adapter.
 7. If anything fails, use Pause protection and clear caches. Emergency: define('SITEWORKS_UFP_DISABLE_PROTECTION', true); in wp-config.php before WordPress loads.
 
 == Scope ==
@@ -22,7 +22,7 @@ Implementation candidates: Elementor Pro forms, Contact Form 7, WPForms (non-pay
 Other form builders, WooCommerce account/checkout, booking/donation plugins, direct PHP endpoints, REST routes, external iframe forms and arbitrary JavaScript submissions require specific integration or testing; they are discovery-only unless explicitly connected using a dedicated custom handler. There is no blanket POST interception. Existing CAPTCHA detection is based on known server configuration and observable frontend markup; invisible third-party protection cannot always be detected. Potential conflicts require human review. No form submission is made by the discovery feature.
 
 == Automatic custom form discovery ==
-Visit public pages as an administrator and open Form inventory. Eligible explicit same-origin POST forms targeting WordPress admin-post.php or admin-ajax.php with a hidden action are recorded. For dedicated human-facing handlers, approve the detected candidate after staging review; no selector entry is needed. Approval enforces the entire named handler, including direct requests and authenticated requests. It is not safe for shared endpoints, existing CAPTCHA, transaction workflows, non-browser clients or custom JavaScript that does not serialize the token. Clear caches and test all callers. Remove an approved handler from the inventory or pause protection if needed. New forms using an approved compatible handler are recognized automatically. Unknown forms stay unmodified. The discovery feature does not auto-enroll endpoints based on untrusted markup or public requests.
+Visit public pages as an administrator and open Form inventory. Eligible explicit same-origin POST forms targeting WordPress admin-post.php or admin-ajax.php with a hidden action are recorded. For dedicated human-facing handlers, approve the detected candidate after staging review; no selector entry is needed. Conflicting administrator observations place previously approved automatic handlers on a safety hold; remove and review them before re-approval. Approval enforces the entire named handler, including direct requests and authenticated requests. It is not safe for shared endpoints, existing CAPTCHA, transaction workflows, non-browser clients or custom JavaScript that does not serialize the token. Clear caches and test all callers. Remove an approved handler from the inventory or pause protection if needed. New forms using an approved compatible handler are recognized automatically. Unknown forms stay unmodified. The discovery feature does not auto-enroll endpoints based on untrusted markup or public requests.
 Developers can declare reviewed dedicated handlers through the swufp_dedicated_form_handlers filter, registered unconditionally before init finishes. Each item is an array with kind (post or ajax) and action; the same declarations must be available on frontend and submission requests. Enable the Custom forms adapter in Smart mode. This is an explicit trusted code opt-in, not arbitrary handler auto-enrollment.
 
 == Security and privacy ==

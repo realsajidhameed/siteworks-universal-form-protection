@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 — simpler administration and safety holds
+- Three screens: Protection, Forms, Updates; AJAX settings, inventory actions, navigation and update checks.
+- Separate credentials from enforcement and show specific activation errors.
+- Pause automatically approved custom handlers when administrator discovery finds conflicting observations; no automatic re-enrollment.
+- Refresh failed challenge initialization and deduplicate widget resets; leave native submissions untouched. The retry control no longer introduces an additional button into the customer form.
+- Preserve the signed updater and existing configuration. Live compatibility remains a staging requirement.
+
 ## 1.0.2 — custom form discovery
 - Discover eligible explicit WordPress POST endpoints and actions without selectors.
 - Approve or remove dedicated handlers from Form inventory; automatic matching across pages.

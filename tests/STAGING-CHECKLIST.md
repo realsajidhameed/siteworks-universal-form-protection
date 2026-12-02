@@ -16,3 +16,12 @@ Run on every relevant form builder version and supported PHP/WordPress version. 
 - [ ] Check updates with a valid pinned repository, signing key and ZipArchive. Test native single and bulk update, no downgrade, invalid signature, altered ZIP, malicious archive, wrong version, offline GitHub, insufficient permissions and network multisite permissions. Verify settings persist; hosting backup rollback works.
 - [ ] Deactivate and purge caches; ensure forms return to original behavior. Test uninstall with retention and deletion options.
 - [ ] Record actual site, WP/PHP/form builder versions and all results before approving release. Do not deploy failed or untested adapters to production.
+
+## v1.0.2 custom form discovery and enforcement
+- In staging Smart mode, visit a custom inquiry page signed in as administrator. Confirm the inventory lists an explicit same-origin admin-post/admin-ajax handler as a candidate if eligible.
+- Review the actual server callback and all callers: dedicated human-facing POST only, no shared transaction, automation, existing CAPTCHA or alternate request handler. Verify the form serializes `_swufp_token`. Only then approve the handler on staging, purge page/CDN caches and test.
+- In a signed-out browser, verify that the marker and widget render (set Always visible during testing); submit with a valid token and check the intended side effect happens once.
+- Verify a direct POST without the token, an invalid token, replay, wrong scope and wrong hostname are rejected before the callback; test both authenticated and unauthenticated routes. Verify other handlers are unaffected.
+- Verify dynamic forms, existing CAPTCHA, payment/donation and booking routes remain unaffected. If an approved handler gains another CAPTCHA or new incompatible caller, remove its SiteWorks approval before deploying the change.
+- Remove the approval and purge cache; confirm original behavior. Pause and emergency override must also restore original behavior.
+- For custom scripts or raw REST/PHP endpoints not recognized, leave unchanged until a dedicated integration is reviewed.

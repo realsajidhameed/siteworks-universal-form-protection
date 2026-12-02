@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 — custom form discovery
+- Discover eligible explicit WordPress POST endpoints and actions without selectors.
+- Approve or remove dedicated handlers from Form inventory; automatic matching across pages.
+- Add trusted PHP handler declarations and retain existing manual mappings.
+- Do not auto-enroll unknown routes or transaction endpoints.
+
 ## 1.0.1 — administration redesign
 - Separate overview, protection settings, inventory and update screens.
 - Scoped custom responsive styling, accessible navigation, clear safety and setup guidance.

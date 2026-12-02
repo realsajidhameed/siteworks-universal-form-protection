@@ -2,7 +2,7 @@
 namespace SiteWorks\FormProtection;
 defined('ABSPATH') || exit;
 final class Integrations {
-    public static function adapters(): array { return ['elementor'=>'Elementor Pro','cf7'=>'Contact Form 7','wpforms'=>'WPForms','login'=>'WordPress core login','register'=>'WordPress core registration','lostpassword'=>'WordPress core password request','comments'=>'WordPress comments','custom'=>'Configured custom handlers']; }
+    public static function adapters(): array { return ['elementor'=>'Elementor Pro','cf7'=>'Contact Form 7','wpforms'=>'WPForms','login'=>'WordPress core login','register'=>'WordPress core registration','lostpassword'=>'WordPress core password request','comments'=>'WordPress comments','custom'=>'Custom forms (automatic discovery and approved handlers)']; }
     public function register(): void {
         if (!Settings::active()) return;
         if (Settings::enabled('elementor') && defined('ELEMENTOR_PRO_VERSION')) {
@@ -33,17 +33,7 @@ final class Integrations {
             foreach (['comment_form_after_fields','comment_form_logged_in_after'] as $hook) add_action($hook,static function(){ echo Frontend::marker('core:comments'); });
             add_filter('preprocess_comment',[$this,'commentValidate'],1);
         }
-        if (Settings::enabled('custom')) foreach (Settings::get()['custom'] as $r) {
-            $hooks=$r['kind']==='ajax'?['wp_ajax_','wp_ajax_nopriv_']:['admin_post_','admin_post_nopriv_'];
-            foreach ($hooks as $prefix) add_action($prefix.$r['action'],static function() use ($r){
-                if (($_SERVER['REQUEST_METHOD']??'')!=='POST') { wp_die('POST required.','',['response'=>405]); }
-                $result=Verify::check('custom:'.$r['kind'].':'.$r['action']);
-                if (is_wp_error($result)) {
-                    if ($r['kind']==='ajax') wp_send_json_error(['message'=>$result->get_error_message()],403);
-                    wp_die(esc_html($result->get_error_message()),'',['response'=>403,'back_link'=>true]);
-                }
-            },PHP_INT_MIN);
-        }
+
     }
     private static function coreLogin(string $action): bool {
         if (($_SERVER['REQUEST_METHOD']??'')!=='POST') return false;

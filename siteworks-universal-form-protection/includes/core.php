@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 final class Settings {
     private static ?array $cached = null;
     public static function defaults(): array {
-        return ['mode'=>'discovery','site_key'=>'','secret_key'=>'','hostname'=>'','appearance'=>'interaction-only','theme'=>'auto','adapters'=>[], 'exclusions'=>[], 'custom'=>[], 'conflict_ack'=>false,'fail_open'=>false,'delete_data'=>false];
+        return ['mode'=>'discovery','site_key'=>'','secret_key'=>'','hostname'=>'','appearance'=>'interaction-only','theme'=>'auto','adapters'=>[], 'exclusions'=>[], 'custom'=>[], 'auto_custom'=>[], 'conflict_ack'=>false,'fail_open'=>false,'delete_data'=>false];
     }
     public static function get(): array {
         return self::$cached ??= array_replace(self::defaults(), (array)get_option('swufp_settings', []));
@@ -87,12 +87,15 @@ final class Frontend {
         wp_enqueue_script('swufp-frontend',plugins_url('assets/frontend.js',SWUFP_FILE),[],SWUFP_VERSION,['in_footer'=>true,'strategy'=>'defer']);
         wp_enqueue_style('swufp-frontend',plugins_url('assets/frontend.css',SWUFP_FILE),[],SWUFP_VERSION);
         $data=['siteKey'=>Settings::key('site_key'),'appearance'=>Settings::get()['appearance'],'theme'=>Settings::get()['theme'],'custom'=>[],'discover'=>false];
-        if (!is_admin() && Settings::enabled('custom')) foreach (Settings::get()['custom'] as $r) $data['custom'][]=['selector'=>$r['selector'],'action'=>Verify::action('custom:'.$r['kind'].':'.$r['action']),'kind'=>$r['kind'],'handler'=>$r['action']];
+        if (!is_admin()) {
+            $data['endpoints']=['ajax'=>admin_url('admin-ajax.php'),'post'=>admin_url('admin-post.php')];
+            foreach (CustomForms::rules() as $r) $data['custom'][]=['selector'=>$r['selector'],'action'=>Verify::action(CustomForms::scope($r['kind'],$r['action'])),'kind'=>$r['kind'],'handler'=>$r['action']];
+        }
         if (!is_admin() && current_user_can('manage_options')) { $data['discover']=true; $data['endpoint']=admin_url('admin-ajax.php'); $data['nonce']=wp_create_nonce('swufp_inventory'); }
         wp_add_inline_script('swufp-frontend','window.SWUFP_CONFIG = '.wp_json_encode($data,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).';','before');
     }
     public static function discovery(): void {
-        if (current_user_can('manage_options') || (Settings::enabled('custom') && Settings::get()['custom'])) self::enqueue();
+        if (current_user_can('manage_options') || (bool)CustomForms::rules()) self::enqueue();
     }
     public static function marker(string $scope): string {
         self::enqueue();

@@ -1,0 +1,8 @@
+Version 1.0.2 — local checks
+PHP syntax: all plugin PHP files passed.
+JavaScript syntax: passed.
+PHP isolated mocked security assertions: 34 passed (20 existing + 14 new).
+Chromium fixture: 11 assertions passed, using actual frontend code with a simulated origin, mocked Turnstile and mocked inventory fetch; approved native POST form, dynamically added form, unapproved form, existing CAPTCHA, donation, cross-origin, GET, override, token and observations checked.
+Package build: passed.
+PHP ZipArchive runtime checks: skipped, extension unavailable in this environment.
+Real WordPress, theme handlers, Cloudflare, cache and GitHub upgrade testing: not performed; staging required.

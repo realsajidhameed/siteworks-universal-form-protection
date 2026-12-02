@@ -3,7 +3,7 @@
  * Plugin Name: SiteWorks Universal Form Protection
  * Plugin URI: https://siteworkswebsites.com/
  * Description: Discover forms and protect supported submissions with Cloudflare Turnstile.
- * Version: 1.0.3
+ * Version: 1.0.4
  * Author: SiteWorks
  * Author URI: https://siteworkswebsites.com/
  * Requires at least: 6.5
@@ -15,10 +15,11 @@
 namespace SiteWorks\FormProtection;
 defined('ABSPATH') || exit;
 define('SWUFP_FILE', __FILE__);
-define('SWUFP_VERSION', '1.0.3');
+define('SWUFP_VERSION', '1.0.4');
 if (PHP_VERSION_ID < 80200) { return; }
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/core.php';
+require_once __DIR__ . '/includes/discovery.php';
 require_once __DIR__ . '/includes/integrations.php';
 require_once __DIR__ . '/includes/custom.php';
 require_once __DIR__ . '/includes/admin.php';

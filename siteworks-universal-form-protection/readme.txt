@@ -2,7 +2,7 @@
 Contributors: siteworks
 Requires at least: 6.5
 Requires PHP: 8.2
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,10 @@ Other form builders, WooCommerce account/checkout, booking/donation plugins, dir
 Visit public pages as an administrator and open Form inventory. Eligible explicit same-origin POST forms targeting WordPress admin-post.php or admin-ajax.php with a hidden action are recorded. For dedicated human-facing handlers, approve the detected candidate after staging review; no selector entry is needed. Conflicting administrator observations place previously approved automatic handlers on a safety hold; remove and review them before re-approval. Approval enforces the entire named handler, including direct requests and authenticated requests. It is not safe for shared endpoints, existing CAPTCHA, transaction workflows, non-browser clients or custom JavaScript that does not serialize the token. Clear caches and test all callers. Remove an approved handler from the inventory or pause protection if needed. New forms using an approved compatible handler are recognized automatically. Unknown forms stay unmodified. The discovery feature does not auto-enroll endpoints based on untrusted markup or public requests.
 Developers can declare reviewed dedicated handlers through the swufp_dedicated_form_handlers filter, registered unconditionally before init finishes. Each item is an array with kind (post or ajax) and action; the same declarations must be available on frontend and submission requests. Enable the Custom forms adapter in Smart mode. This is an explicit trusted code opt-in, not arbitrary handler auto-enrollment.
 
+== Detailed discovery and custom developer integration ==
+Version 1.0.4 classifies same-page POST, REST, custom same-site, JavaScript and external destinations, and records observed CAPTCHA indicators and file uploads. DDSi native Turnstile support is reported without changing its settings. New builder labels are discovery only unless a protection adapter is available. Administrator observations are not proof of backend validation. No arbitrary same-page POST or REST interception is added.
+For trusted PHP theme/plugin code, use SiteWorks\FormProtection\DeveloperForm::render('unique_form_id') inside the actual form and DeveloperForm::validate('unique_form_id') inside the original submission handler before side effects. Enable the developer integration explicitly after testing; return WP_Error through native error handling. Preserve existing CAPTCHA; do not use browser/request values as native-state checks. See V1.0.4-UPDATE.md in the repository patch for details.
+
 == Security and privacy ==
 Turnstile checks are performed over HTTPS, with exact hostname/action checks. Fail closed by default. Optional availability bypass for supported lead form integrations is intentionally weaker and applies to transport/5xx/provider internal errors only; missing tokens, rejected tokens and context mismatches remain rejected. No IP is explicitly sent to Siteverify. Cloudflare still processes its own challenge data. Settings may contain a secret in the WordPress database; use SITEWORKS_UFP_SITE_KEY and SITEWORKS_UFP_SECRET_KEY constants instead if desired. Inventory stores sanitized path and metadata for signed-in administrator observations only; do not use on private/sensitive URL structures. Diagnostic option stores last error only, not customer fields or tokens. Purge cache after changes. Use a canonical hostname (admin and front-end must match for connection test).
 
@@ -32,6 +36,8 @@ Turnstile checks are performed over HTTPS, with exact hostname/action checks. Fa
 Update trust is intentionally disabled until the owner pins their public signing key (repository: realsajidhameed/siteworks-universal-form-protection). Sodium and ZipArchive PHP extensions are required for updates. See GITHUB-SETUP.md in the source distribution. Standard WordPress update UI is used; do not enable automatic installation until staging verification. No GitHub token is required on sites.
 
 == Changelog ==
+= 1.0.4 =
+* Detailed form discovery and DDSi native CAPTCHA recognition, developer integration API and improved inventory.
 = 1.0.2 =
 Automatic discovery and matching of dedicated custom POST handlers, inventory approval and removal, and trusted PHP handler declarations. Existing manual mappings retained. Unknown endpoints remain discovery-only.
 = 1.0.1 =

@@ -11,7 +11,7 @@ function wp_doing_ajax(){return true;}
 function wp_unslash($v){return $v;} function sanitize_text_field($v){return trim(strip_tags($v));} function wp_parse_url($url,$part=-1){return parse_url($url,$part);} function home_url($p='/'){return 'https://example.com/';} function wp_salt($v){return 'test';}
 function get_option($k,$default=false){return $GLOBALS['options'][$k]??$default;} function get_site_option($k,$default=false){return $default;} function update_option($k,$v,$autoload=false){$GLOBALS['options'][$k]=$v;} function delete_option($k){unset($GLOBALS['options'][$k]);}
 function admin_url($p){return 'https://example.com/wp-admin/'.$p;} function add_query_arg($a,$url){return $url.'?'.http_build_query($a);}
-require __DIR__.'/../siteworks-universal-form-protection/includes/core.php';require __DIR__.'/../siteworks-universal-form-protection/includes/integrations.php';require __DIR__.'/../siteworks-universal-form-protection/includes/custom.php';require __DIR__.'/../siteworks-universal-form-protection/includes/admin.php';
+require __DIR__.'/../siteworks-universal-form-protection/includes/core.php';require __DIR__.'/../siteworks-universal-form-protection/includes/discovery.php';require __DIR__.'/../siteworks-universal-form-protection/includes/integrations.php';require __DIR__.'/../siteworks-universal-form-protection/includes/custom.php';require __DIR__.'/../siteworks-universal-form-protection/includes/admin.php';
 use SiteWorks\FormProtection\{Settings,Admin};
 $_SERVER['REQUEST_METHOD']='POST';$admin=new Admin();$count=0;function check($name,$ok){global $count;if(!$ok){fwrite(STDERR,"FAIL $name\n");exit(1);}$count++;echo "PASS $name\n";}
 function fresh(){(new ReflectionProperty(Settings::class,'cached'))->setValue(null,null);}
@@ -32,4 +32,14 @@ $GLOBALS['allowed']=false;$denied=false;try{request('pause','swufp_pause',[]);}c
 $GLOBALS['options']['swufp_settings']['auto_custom']=['post:site_contact'=>['kind'=>'post','action'=>'site_contact']];fresh();$_POST=['nonce'=>'swufp_inventory','items'=>json_encode([['path'=>'/contact/','type'=>'Custom','id'=>'form','status'=>'Possible conflict','kind'=>'post','handler'=>'site_contact']])];try{$admin->inventory();}catch(JsonResult $r){}check('Conflicting observation creates persistent safety hold',isset(get_option('swufp_custom_holds',[])['post:site_contact']));
 request('clear','swufp_clear_inventory',[]);check('Clearing observations does not silently clear hold',isset(get_option('swufp_custom_holds',[])['post:site_contact']));
 $r=request('pause','swufp_pause',[]);check('Pause leaves keys and adapters intact',$r['notice']==='paused'&&get_option('swufp_settings')['mode']==='discovery'&&get_option('swufp_settings')['site_key']==='site2');
+fresh();$_POST=['nonce'=>'swufp_inventory','items'=>json_encode([
+['path'=>'/contact/','type'=>'Custom','id'=>'adminbarsearch','status'=>'Excluded'],
+['path'=>'/contact/','type'=>'Custom','id'=>'intake','status'=>'Native CAPTCHA available','method'=>'POST','transport'=>'same-page','captcha'=>'None','reason'=>'native_available','files'=>false],
+['path'=>'/careers/','type'=>'Custom','id'=>'job','status'=>'Unclassified','method'=>'POST','transport'=>'same-page','captcha'=>'None','reason'=>'same_page','files'=>true],
+['path'=>'/quote/','type'=>'Bricks','id'=>'quote','status'=>'Unclassified','method'=>'POST','transport'=>'javascript','captcha'=>'None','reason'=>'builder'],
+])];try{$admin->inventory();}catch(JsonResult $r){}
+$rows=array_values(get_option('swufp_inventory',[]));check('Toolbar search never retained',!in_array('adminbarsearch',array_column($rows,'id'),true));
+$byId=array_column($rows,null,'id');check('Native and same-page diagnostics retained',$byId['intake']['reason']==='native_available'&&$byId['job']['files']===true&&$byId['job']['transport']==='same-page');
+check('Additional form builder retained',$byId['quote']['type']==='Bricks');
+check('Read-only discovery cannot enable protection',get_option('swufp_settings')['mode']==='discovery');
 echo "$count admin assertions passed\n";

@@ -2,7 +2,7 @@
 namespace SiteWorks\FormProtection;
 defined('ABSPATH') || exit;
 final class Integrations {
-    public static function adapters(): array { return ['elementor'=>'Elementor Pro','cf7'=>'Contact Form 7','wpforms'=>'WPForms','login'=>'WordPress core login','register'=>'WordPress core registration','lostpassword'=>'WordPress core password request','comments'=>'WordPress comments','custom'=>'Custom forms (automatic discovery and approved handlers)']; }
+    public static function adapters(): array { return ['elementor'=>'Elementor Pro','cf7'=>'Contact Form 7','wpforms'=>'WPForms','login'=>'WordPress core login','register'=>'WordPress core registration','lostpassword'=>'WordPress core password request','comments'=>'WordPress comments','custom'=>'Custom forms (automatic discovery and approved handlers)','developer'=>'Custom developer integrations (explicit PHP opt-in)']; }
     public function register(): void {
         if (!Settings::active()) return;
         if (Settings::enabled('elementor') && defined('ELEMENTOR_PRO_VERSION')) {

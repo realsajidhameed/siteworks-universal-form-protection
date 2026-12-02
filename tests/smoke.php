@@ -7,8 +7,8 @@ function __($v,$domain=''){return $v;} function wp_unslash($v){return $v;} funct
 function get_option($k,$d=false){return $GLOBALS['options'][$k]??$d;} function update_option($k,$v,$a=false){$GLOBALS['options'][$k]=$v;} function get_site_option($k,$d=false){return $d;}
 function wp_remote_post($url,$args){$GLOBALS['calls']++; if ($url!=='https://challenges.cloudflare.com/turnstile/v0/siteverify'||$args['redirection']!==0||!$args['sslverify']) throw new Exception('Unsafe endpoint');return $GLOBALS['response'];}
 function wp_remote_retrieve_response_code($v){return $v['code'];} function wp_remote_retrieve_body($v){return $v['body'];}
-require __DIR__.'/../siteworks-universal-form-protection/includes/config.php'; require __DIR__.'/../siteworks-universal-form-protection/includes/core.php'; require __DIR__.'/../siteworks-universal-form-protection/includes/updates.php'; require __DIR__.'/../siteworks-universal-form-protection/includes/custom.php';
-use SiteWorks\FormProtection\{Settings,Verify,Updates,CustomForms};
+require __DIR__.'/../siteworks-universal-form-protection/includes/config.php'; require __DIR__.'/../siteworks-universal-form-protection/includes/core.php';require __DIR__.'/../siteworks-universal-form-protection/includes/discovery.php'; require __DIR__.'/../siteworks-universal-form-protection/includes/updates.php'; require __DIR__.'/../siteworks-universal-form-protection/includes/custom.php';
+use SiteWorks\FormProtection\{Settings,Verify,Updates,CustomForms,Discovery,DeveloperForm};
 $keypair=sodium_crypto_sign_keypair(); define('SITEWORKS_UFP_RELEASE_PUBLIC_KEY',base64_encode(sodium_crypto_sign_publickey($keypair))); define('SITEWORKS_UFP_GITHUB_REPOSITORY','example/swufp');
 $GLOBALS['options']=['swufp_settings'=>['site_key'=>'public','secret_key'=>'private','mode'=>'smart','adapters'=>['cf7','custom'],'auto_custom'=>['post:ia_submit_inquiry'=>['kind'=>'post','action'=>'ia_submit_inquiry']], 'fail_open'=>true]]; $GLOBALS['calls']=0;
 $count=0; function check($name,$ok){global $count; if(!$ok){fwrite(STDERR,"FAIL $name\n");exit(1);} $count++;echo "PASS $name\n";}
@@ -65,4 +65,32 @@ $reflection=new ReflectionProperty(CustomForms::class,'resolved'); $reflection->
 $held=CustomForms::rules(); check('Safety hold excludes approved handler',!in_array('ia_submit_inquiry',array_column($held,'action'),true));
 check('Safety hold preserves independent trusted handler',in_array('site_quote_request',array_column($held,'action'),true));
 $GLOBALS['hooks']=[]; CustomForms::register(); check('Safety-held handler has no validation hook',!isset($GLOBALS['hooks']['admin_post_nopriv_ia_submit_inquiry']));
+// Discovery is read-only and does not grant handler authorization.
+function get_template(){return $GLOBALS['theme']??'other';}
+function is_page($pages){return in_array($GLOBALS['page']??'',(array)$pages,true);}
+function ddsi_turnstile_active(){return $GLOBALS['native_active']??false;}
+function ddsi_turnstile_widget(){} function ddsi_turnstile_verify(){} function ddsi_form_security_errors(){}
+$GLOBALS['theme']='ddsi-custom';$GLOBALS['page']='contact';
+check('DDSi native support detected while disabled',Discovery::ddsi()===['name'=>'DDSi theme','active'=>false]);
+check('Native provider is scoped to contact and careers',count(Discovery::nativeForPage())===1);$GLOBALS['page']='checkout';
+check('Native provider does not apply to checkout',Discovery::nativeForPage()===[]);
+$GLOBALS['page']='careers';$GLOBALS['native_active']=true;
+check('Native active state reported without keys',Discovery::nativeForPage()[0]['active']===true&&count(Discovery::nativeForPage()[0])===3);
+$GLOBALS['theme']='other';check('Theme with unrelated slug not classified as DDSi',Discovery::ddsi()===null);
+check('Admin toolbar observation filtered',Discovery::noise('/contact/','adminbarsearch')&&!Discovery::noise('/contact/','contact'));
+check('Invalid metadata normalized',Discovery::metadata(['method'=>['x'],'transport'=>'bad','captcha'=>'secret','reason'=>'bad','files'=>'yes'])===['method'=>'UNKNOWN','transport'=>'unknown','captcha'=>'Unknown','reason'=>'unknown','files'=>false]);
+check('Old records are not represented as newly verified',str_contains(Discovery::explanation(['status'=>'Unclassified']),'Previous observation'));
+check('Developer API leaves forms alone unless explicitly selected',DeveloperForm::validate('theme_contact')===true);
+$GLOBALS['options']['swufp_settings']['adapters'][]='developer';(new ReflectionProperty(Settings::class,'cached'))->setValue(null,null);
+check('Explicit developer opt-in requires token',is_wp_error(DeveloperForm::validate('theme_contact',false,'')));
+mock(['success'=>true,'hostname'=>'example.com','action'=>Verify::action('developer:theme_contact')]);
+check('Developer handler accepts matching token',DeveloperForm::validate('theme_contact',false,'token')===true);
+mock(['success'=>true,'hostname'=>'example.com','action'=>Verify::action('developer:other')]);
+check('Developer handler rejects token from another form',is_wp_error(DeveloperForm::validate('theme_contact',false,'token')));
+check('Trusted handler preserves existing native CAPTCHA',DeveloperForm::validate('theme_contact',true,'')===true&&DeveloperForm::render('theme_contact',true)==='');
+check('Developer form identifier validated',is_wp_error(DeveloperForm::validate('bad/id',false,'')));
+$GLOBALS['options']['swufp_settings']['exclusions']=['developer:theme_contact'];(new ReflectionProperty(Settings::class,'cached'))->setValue(null,null);
+check('Developer form exclusion preserves original submission',DeveloperForm::validate('theme_contact',false,'')===true);
+$GLOBALS['options']['swufp_settings']['mode']='discovery';(new ReflectionProperty(Settings::class,'cached'))->setValue(null,null);
+check('Discovery mode developer API has no enforcement',DeveloperForm::validate('other',false,'')===true&&DeveloperForm::render('other')==='');
 echo "$count assertions passed\n";

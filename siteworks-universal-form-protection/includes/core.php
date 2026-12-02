@@ -89,6 +89,7 @@ final class Frontend {
         $data=['siteKey'=>Settings::key('site_key'),'appearance'=>Settings::get()['appearance'],'theme'=>Settings::get()['theme'],'custom'=>[],'discover'=>false];
         if (!is_admin()) {
             $data['endpoints']=['ajax'=>admin_url('admin-ajax.php'),'post'=>admin_url('admin-post.php')];
+            $data['native']=Discovery::nativeForPage();
             foreach (CustomForms::rules() as $r) $data['custom'][]=['selector'=>$r['selector'],'action'=>Verify::action(CustomForms::scope($r['kind'],$r['action'])),'kind'=>$r['kind'],'handler'=>$r['action']];
         }
         if (!is_admin() && current_user_can('manage_options')) { $data['discover']=true; $data['endpoint']=admin_url('admin-ajax.php'); $data['nonce']=wp_create_nonce('swufp_inventory'); }

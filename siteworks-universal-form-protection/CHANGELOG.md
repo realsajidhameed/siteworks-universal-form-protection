@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4 — smarter discovery and handler compatibility
+- Recognize DDSi native CAPTCHA availability and configuration without changing theme settings.
+- Classify same-page POST, REST, external, JavaScript and file-upload forms; expand builder and per-form CAPTCHA recognition.
+- Add specific explanations and submission metadata to the existing AJAX inventory and CSV; hide admin toolbar search.
+- Fix iframe observation failure and isolate malformed form scans.
+- Add opt-in DeveloperForm rendering/validation API for dedicated custom submission handlers. No blanket enforcement or settings reset.
+
 ## 1.0.3 — simpler administration and safety holds
 - Three screens: Protection, Forms, Updates; AJAX settings, inventory actions, navigation and update checks.
 - Separate credentials from enforcement and show specific activation errors.

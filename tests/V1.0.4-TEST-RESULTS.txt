@@ -1,0 +1,93 @@
+No syntax errors detected in siteworks-universal-form-protection/siteworks-universal-form-protection.php
+No syntax errors detected in siteworks-universal-form-protection/includes/config.php
+No syntax errors detected in siteworks-universal-form-protection/includes/integrations.php
+No syntax errors detected in siteworks-universal-form-protection/includes/discovery.php
+No syntax errors detected in siteworks-universal-form-protection/includes/custom.php
+No syntax errors detected in siteworks-universal-form-protection/includes/core.php
+No syntax errors detected in siteworks-universal-form-protection/includes/admin.php
+No syntax errors detected in siteworks-universal-form-protection/includes/updates.php
+No syntax errors detected in siteworks-universal-form-protection/uninstall.php
+No syntax errors detected in tools/sign.php
+No syntax errors detected in tools/keygen.php
+No syntax errors detected in tests/smoke.php
+No syntax errors detected in tests/admin-smoke.php
+No syntax errors detected in tests/admin-view-fixture.php
+Frontend JavaScript syntax: PASS
+Admin JavaScript syntax: PASS
+PASS No enforcement before credentials tested
+PASS Enforcement after credential verification
+PASS Existing CAPTCHA field recognized
+PASS Existing WPForms option recognized
+PASS Normal form not classified as CAPTCHA
+PASS Missing token rejected without network call
+PASS Oversized token rejected without network call
+PASS Valid token and context accepted
+PASS Wrong hostname rejected
+PASS Wrong action rejected
+PASS Replay/expiry rejected even with availability policy
+PASS Invalid secret not outage
+PASS Sensitive endpoint fails closed during outage
+PASS Explicit contact availability policy works
+PASS Missing token never accepted in outage
+PASS Signed manifest accepted
+PASS Tampered manifest rejected
+PASS Wrong tag rejected
+PASS Wrong repository rejected
+PASS Incompatible PHP rejected
+SKIP ZipArchive runtime tests: PHP extension not installed
+PASS Dedicated inquiry action recognized
+PASS Transaction action excluded
+PASS Internal plugin action excluded
+PASS Unknown route excluded
+PASS Unsafe action syntax excluded
+PASS Approved POST handler registered for both auth states
+PASS Trusted code declaration registered
+PASS Unapproved request cannot register handler
+PASS Transaction declaration not enrolled
+PASS Gate has earliest hook priority
+PASS Direct approved-handler POST without token blocked
+PASS Non-POST approved-handler request blocked
+PASS Approved handler accepts matching valid token
+PASS Cross-handler token rejected
+PASS Safety hold excludes approved handler
+PASS Safety hold preserves independent trusted handler
+PASS Safety-held handler has no validation hook
+PASS DDSi native support detected while disabled
+PASS Native provider is scoped to contact and careers
+PASS Native provider does not apply to checkout
+PASS Native active state reported without keys
+PASS Theme with unrelated slug not classified as DDSi
+PASS Admin toolbar observation filtered
+PASS Invalid metadata normalized
+PASS Old records are not represented as newly verified
+PASS Developer API leaves forms alone unless explicitly selected
+PASS Explicit developer opt-in requires token
+PASS Developer handler accepts matching token
+PASS Developer handler rejects token from another form
+PASS Trusted handler preserves existing native CAPTCHA
+PASS Developer form identifier validated
+PASS Developer form exclusion preserves original submission
+PASS Discovery mode developer API has no enforcement
+53 assertions passed
+PASS Appearance-only save keeps existing verified protection
+PASS Changed credentials pause enforcement without erasing integrations
+PASS Unverified keys cannot enable protection
+PASS No selected integrations rejected
+PASS Initial enable needs review
+PASS Reviewed verified configuration enables protection
+PASS Ordinary settings save does not repeat review
+PASS New sensitive integration needs review
+PASS Unsafe new developer mapping rejected
+PASS Invalid nonce prevents change
+PASS Unauthorized settings action denied
+PASS Conflicting observation creates persistent safety hold
+PASS Clearing observations does not silently clear hold
+PASS Pause leaves keys and adapters intact
+PASS Toolbar search never retained
+PASS Native and same-page diagnostics retained
+PASS Additional form builder retained
+PASS Read-only discovery cannot enable protection
+18 admin assertions passed
+PASS 27 assertions
+PASS mocked admin browser: credentials, connection, activation error preservation, enable, AJAX tabs, trust diagnostics, mobile layout, pause; no JavaScript errors
+/tmp/sw104/dist/siteworks-universal-form-protection.zip c21c74b068d6b4c5588a468d94c93e232b98b703fae9eb25bcfb090e733627b8

@@ -1,3 +1,4 @@
 .swufp-challenge{margin:0.6rem 0;max-width:100%;min-width:0;box-sizing:border-box;width:100%}.swufp-widget{max-width:100%;overflow:visible}.swufp-status{font-size:.875rem;margin:.25rem 0}.swufp-status:empty{display:none}.swufp-retry{font:inherit;font-size:.75rem;cursor:pointer;text-decoration:underline;background:none!important;border:0!important;color:inherit!important;padding:.15rem 0!important;box-shadow:none!important}.swufp-retry:focus-visible{outline:2px solid currentColor}
 
 .swufp-challenge{grid-column:1/-1;flex-basis:100%}.swufp-retry{display:inline-block}
+.swufp-preview-test{display:inline-block;margin-inline-start:.6rem;font-size:.875rem;text-decoration:underline;cursor:pointer}.swufp-preview-test[aria-disabled=true]{opacity:.55;cursor:default}.swufp-preview-result{font-size:.875rem;margin:.4rem 0;overflow-wrap:anywhere}

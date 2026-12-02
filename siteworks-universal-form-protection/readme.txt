@@ -2,7 +2,7 @@
 Contributors: siteworks
 Requires at least: 6.5
 Requires PHP: 8.2
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,7 +22,7 @@ Implementation candidates: Elementor Pro forms, Contact Form 7, WPForms (non-pay
 Other form builders, WooCommerce account/checkout, booking/donation plugins, direct PHP endpoints, REST routes, external iframe forms and arbitrary JavaScript submissions require specific integration or testing; they are discovery-only unless explicitly connected using a dedicated custom handler. There is no blanket POST interception. Existing CAPTCHA detection is based on known server configuration and observable frontend markup; invisible third-party protection cannot always be detected. Potential conflicts require human review. No form submission is made by the discovery feature.
 
 == Automatic custom form discovery ==
-Visit public pages as an administrator and open Form inventory. Eligible explicit same-origin POST forms targeting WordPress admin-post.php or admin-ajax.php with a hidden action are recorded. For dedicated human-facing handlers, approve the detected candidate after staging review; no selector entry is needed. Conflicting administrator observations place previously approved automatic handlers on a safety hold; remove and review them before re-approval. Approval enforces the entire named handler, including direct requests and authenticated requests. It is not safe for shared endpoints, existing CAPTCHA, transaction workflows, non-browser clients or custom JavaScript that does not serialize the token. Clear caches and test all callers. Remove an approved handler from the inventory or pause protection if needed. New forms using an approved compatible handler are recognized automatically. Unknown forms stay unmodified. The discovery feature does not auto-enroll endpoints based on untrusted markup or public requests.
+Visit public pages as an administrator and open Form inventory. Eligible explicit same-origin POST forms targeting WordPress admin-post.php or admin-ajax.php with a hidden action are recorded. For dedicated human-facing handlers, preview the detected candidate after staging review, verify the actual widget as administrator, then enable enforcement; no selector entry is needed. Conflicting administrator observations place previously approved automatic handlers on a safety hold; remove and review them before re-approval. After preview verification and explicit activation, enforcement covers the entire named handler, including direct requests and authenticated requests. It is not safe for shared endpoints, existing CAPTCHA, transaction workflows, non-browser clients or custom JavaScript that does not serialize the token. Clear caches and test all callers. Remove an approved handler from the inventory or pause protection if needed. New forms using an approved compatible handler are recognized automatically. Unknown forms stay unmodified. The discovery feature does not auto-enroll endpoints based on untrusted markup or public requests.
 Developers can declare reviewed dedicated handlers through the swufp_dedicated_form_handlers filter, registered unconditionally before init finishes. Each item is an array with kind (post or ajax) and action; the same declarations must be available on frontend and submission requests. Enable the Custom forms adapter in Smart mode. This is an explicit trusted code opt-in, not arbitrary handler auto-enrollment.
 
 == Detailed discovery and custom developer integration ==
@@ -36,6 +36,8 @@ Turnstile checks are performed over HTTPS, with exact hostname/action checks. Fa
 Update trust is intentionally disabled until the owner pins their public signing key (repository: realsajidhameed/siteworks-universal-form-protection). Sodium and ZipArchive PHP extensions are required for updates. See GITHUB-SETUP.md in the source distribution. Standard WordPress update UI is used; do not enable automatic installation until staging verification. No GitHub token is required on sites.
 
 == Changelog ==
+= 1.0.6 =
+* Show custom widgets visibly; add verified non-enforcing previews, render diagnostics, retry fixes and best-effort local page-cache invalidation. Existing enforcing rules stay unchanged until an administrator explicitly pauses them.
 = 1.0.5 =
 * Recognize getinfo, get_info and get-info inquiry actions in dedicated custom POST forms, including FreePack. Keep explicit administrator approval and sensitive-workflow exclusions. Align browser and server reserved-prefix checks.
 = 1.0.4 =

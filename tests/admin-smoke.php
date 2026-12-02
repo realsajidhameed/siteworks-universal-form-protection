@@ -1,8 +1,13 @@
 <?php
 // Isolated WordPress API stubs; no live WordPress integration is simulated.
-define('ABSPATH',__DIR__); define('SWUFP_VERSION','1.0.3');
+define('ABSPATH',__DIR__); define('SWUFP_VERSION','1.0.6');
 class JsonResult extends RuntimeException { public function __construct(public array $data){parent::__construct('json');} }
 function wp_send_json_success($data=[]){throw new JsonResult($data);}
+function wp_send_json_error($data=[],$status=400){throw new RuntimeException('ajax-'.$status);}
+class WP_Error { function __construct(private string $code,private string $message){} function get_error_message(){return $this->message;} }
+function is_wp_error($v){return $v instanceof WP_Error;} function __($v,$domain=''){return $v;}
+function wp_remote_post($url,$args){return ['code'=>200,'body'=>json_encode($GLOBALS['mock_verify']??[])];}
+function wp_remote_retrieve_response_code($v){return $v['code'];} function wp_remote_retrieve_body($v){return $v['body'];}
 function current_user_can($cap){return $GLOBALS['allowed']??true;}
 function wp_die($msg,$title='',$args=[]){throw new RuntimeException('denied');}
 function check_admin_referer($a){if (($_POST['_wpnonce']??'')!==$a) throw new RuntimeException('nonce');}
@@ -10,6 +15,7 @@ function check_ajax_referer($a,$field){if (($_POST[$field]??'')!==$a) throw new 
 function wp_doing_ajax(){return true;}
 function wp_unslash($v){return $v;} function sanitize_text_field($v){return trim(strip_tags($v));} function wp_parse_url($url,$part=-1){return parse_url($url,$part);} function home_url($p='/'){return 'https://example.com/';} function wp_salt($v){return 'test';}
 function get_option($k,$default=false){return $GLOBALS['options'][$k]??$default;} function get_site_option($k,$default=false){return $default;} function update_option($k,$v,$autoload=false){$GLOBALS['options'][$k]=$v;} function delete_option($k){unset($GLOBALS['options'][$k]);}
+function apply_filters($name,$value){return $value;}
 function admin_url($p){return 'https://example.com/wp-admin/'.$p;} function add_query_arg($a,$url){return $url.'?'.http_build_query($a);}
 require __DIR__.'/../siteworks-universal-form-protection/includes/core.php';require __DIR__.'/../siteworks-universal-form-protection/includes/discovery.php';require __DIR__.'/../siteworks-universal-form-protection/includes/integrations.php';require __DIR__.'/../siteworks-universal-form-protection/includes/custom.php';require __DIR__.'/../siteworks-universal-form-protection/includes/admin.php';
 use SiteWorks\FormProtection\{Settings,Admin};
@@ -48,4 +54,24 @@ $id=hash('sha256','/|Custom|freepack');
 check('FreePack candidate retained without auto-enrollment',get_option('swufp_inventory')[$id]['handler']==='freepack_getinfo'&&!isset(get_option('swufp_settings')['auto_custom']['post:freepack_getinfo']));
 $r=request('approveCustom','swufp_approve_custom',['record'=>$id]);check('FreePack requires explicit review',$r['notice']==='custom_invalid');
 $r=request('approveCustom','swufp_approve_custom',['record'=>$id,'reviewed'=>'1']);check('Reviewed FreePack handler can be approved',$r['notice']==='custom_approved'&&get_option('swufp_settings')['auto_custom']['post:freepack_getinfo']['action']==='freepack_getinfo');
+$key='post:freepack_getinfo';
+check('New approval starts in non-enforcing preview',get_option('swufp_settings')['auto_custom'][$key]['preview']===true);
+$r=request('activateCustom','swufp_activate_custom',['handler'=>$key,'reviewed'=>'1']);check('Cannot activate without server-verified preview',$r['notice']==='custom_not_tested');
+function preview($key,$token,$nonce='swufp_preview_test'){global $admin;fresh();$_POST=['nonce'=>$nonce,'handler'=>$key,'_swufp_token'=>$token];try{$admin->previewTest();}catch(JsonResult $r){return $r->data;}catch(RuntimeException $e){return $e->getMessage();}}
+$verify=\SiteWorks\FormProtection\Verify::class; $custom=\SiteWorks\FormProtection\CustomForms::class;
+$GLOBALS['mock_verify']=['success'=>true,'hostname'=>'wrong.example','action'=>$verify::action($custom::scope('post','freepack_getinfo'))];
+check('Invalid preview hostname rejected',preview($key,'mock-token')==='ajax-400'&&!isset(get_option('swufp_settings')['auto_custom'][$key]['preview_proof']));
+$GLOBALS['mock_verify']['hostname']='example.com';
+check('Invalid preview nonce rejected',preview($key,'mock-token','wrong')==='nonce');
+$GLOBALS['allowed']=false;check('Non-admin preview request rejected',preview($key,'mock-token')==='ajax-403');$GLOBALS['allowed']=true;
+check('Missing preview token rejected',preview($key,'')==='ajax-400');
+check('Successful preview records server-verified proof',is_array(preview($key,'mock-token'))&&$custom::previewVerified(get_option('swufp_settings')['auto_custom'][$key]));
+$r=request('activateCustom','swufp_activate_custom',['handler'=>$key]);check('Activation still needs explicit review',$r['notice']==='custom_invalid');
+$GLOBALS['options']['swufp_settings']['auto_custom'][$key]['preview_time']=time()-3601;
+$r=request('activateCustom','swufp_activate_custom',['handler'=>$key,'reviewed'=>'1']);check('Expired preview cannot activate',$r['notice']==='custom_not_tested');
+preview($key,'fresh-token');
+$r=request('activateCustom','swufp_activate_custom',['handler'=>$key,'reviewed'=>'1']);check('Verified and reviewed preview activates enforcement',$r['notice']==='custom_enabled'&&empty(get_option('swufp_settings')['auto_custom'][$key]['preview']));
+$r=request('previewCustom','swufp_preview_custom',['handler'=>$key]);check('Existing handler can be deliberately paused for preview',$r['notice']==='custom_preview'&&get_option('swufp_settings')['auto_custom'][$key]['preview']&&!isset(get_option('swufp_settings')['auto_custom'][$key]['preview_proof']));
+$GLOBALS['options']['swufp_custom_holds'][$key]=['reason'=>'Possible conflict','time'=>time()];
+check('Held handler cannot be verified',preview($key,'mock-token')==='ajax-409');
 echo "$count admin assertions passed\n";

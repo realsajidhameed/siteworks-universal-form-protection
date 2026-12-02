@@ -4,12 +4,13 @@ defined('ABSPATH') || exit;
 final class Admin {
     public function register(): void {
         add_action('admin_menu',function(){ add_options_page('SiteWorks Form Protection','Form Protection','manage_options','swufp',[$this,'page']); });
-        $actions=['save'=>'save','credentials'=>'credentials','protection'=>'protection','test'=>'test','pause'=>'pause','clear_inventory'=>'clear','approve_custom'=>'approveCustom','remove_custom'=>'removeCustom'];
+        $actions=['save'=>'save','credentials'=>'credentials','protection'=>'protection','test'=>'test','pause'=>'pause','clear_inventory'=>'clear','approve_custom'=>'approveCustom','remove_custom'=>'removeCustom','preview_custom'=>'previewCustom','activate_custom'=>'activateCustom'];
         foreach ($actions as $action=>$method) {
             add_action('admin_post_swufp_'.$action,[$this,$method]);
             add_action('wp_ajax_swufp_'.$action,[$this,$method]);
         }
         add_action('wp_ajax_swufp_inventory',[$this,'inventory']);
+        add_action('wp_ajax_swufp_preview_test',[$this,'previewTest']);
         add_action('wp_ajax_swufp_admin_view',[$this,'view']);
         add_action('admin_post_swufp_export',[$this,'export']);
         add_action('admin_enqueue_scripts',function($hook){ if ($hook==='settings_page_swufp') {
@@ -20,12 +21,13 @@ final class Admin {
     }
     private function guard(string $action): void { if (($_SERVER['REQUEST_METHOD']??'')!=='POST') wp_die('POST required.','',['response'=>405]); if (!current_user_can('manage_options')) wp_die('Forbidden.','',['response'=>403]); check_admin_referer($action); }
     private function redirect(string $message): void {
-        $tab=match($message){'cleared','custom_approved','custom_removed','custom_invalid'=>'forms',default=>'overview'};
+        if (in_array($message,['saved','credentials_saved','enabled','paused','custom_approved','custom_removed','custom_preview','custom_enabled'],true)) PageCache::purge();
+        $tab=match($message){'cleared','custom_approved','custom_removed','custom_invalid','custom_preview','custom_enabled','custom_not_tested'=>'forms',default=>'overview'};
         $url=add_query_arg(['page'=>'swufp','tab'=>$tab,'swufp_notice'=>$message],admin_url('options-general.php'));
         if (wp_doing_ajax()) wp_send_json_success(['url'=>$url,'tab'=>$tab,'notice'=>$message,'error'=>self::errors()[$message]??'']);
         wp_safe_redirect($url); exit;
     }
-    private static function errors(): array { return ['invalid'=>'Invalid settings. No changes saved.','needs_test'=>'Verify credentials and confirm staging tests.','needs_keys'=>'Verify Cloudflare first.','needs_adapters'=>'Select at least one integration.','needs_review'=>'Confirm staging tests for newly enabled integrations.','needs_conflict'=>'Review the existing security plugin and confirm compatibility.','emergency'=>'Remove the emergency override before enabling protection.','test_failed'=>'Verification failed. Check keys and hostname, then retry.','custom_invalid'=>'Handler not approved. Check recent discovery, conflicts and staging review.']; }
+    private static function errors(): array { return ['invalid'=>'Invalid settings. No changes saved.','needs_test'=>'Verify credentials and confirm staging tests.','needs_keys'=>'Verify Cloudflare first.','needs_adapters'=>'Select at least one integration.','needs_review'=>'Confirm staging tests for newly enabled integrations.','needs_conflict'=>'Review the existing security plugin and confirm compatibility.','emergency'=>'Remove the emergency override before enabling protection.','test_failed'=>'Verification failed. Check keys and hostname, then retry.','custom_invalid'=>'Handler not approved. Check recent discovery, conflicts and staging review.','custom_not_tested'=>'Verify the actual preview widget on the form page before enabling enforcement.']; }
     public function view(): void {
         if (!current_user_can('manage_options')) wp_send_json_error(null,403);
         check_ajax_referer('swufp_admin_view','nonce');
@@ -144,7 +146,7 @@ final class Admin {
                     if (isset(Settings::get()['auto_custom'][$key]) && !isset($holds[$key])) $holds[$key]=['reason'=>$r['status'],'time'=>time()];
                 }
             }
-            if ($holds!==(array)get_option('swufp_custom_holds',[])) update_option('swufp_custom_holds',$holds,false);
+            if ($holds!==(array)get_option('swufp_custom_holds',[])) { update_option('swufp_custom_holds',$holds,false); PageCache::purge(); }
         }
         if ($changed) { uasort($inventory,static fn($a,$b)=>$b['seen']<=>$a['seen']); update_option('swufp_inventory',array_slice($inventory,0,500,true),false); }
         wp_send_json_success();
@@ -159,9 +161,43 @@ final class Admin {
         $s=Settings::get(); $key=CustomForms::key($record['kind'],$record['handler']);
         foreach ((array)$s['custom'] as $r) if (CustomForms::key($r['kind'],$r['action'])===$key) $this->redirect('custom_invalid');
         if (!isset($s['auto_custom'][$key])&&count($s['auto_custom'])>=30) $this->redirect('custom_invalid');
-        $s['auto_custom'][$key]=['kind'=>$record['kind'],'action'=>$record['handler']];
+        $s['auto_custom'][$key]=['kind'=>$record['kind'],'action'=>$record['handler'],'preview'=>true];
         if (!in_array('custom',$s['adapters'],true)) $s['adapters'][]='custom';
         update_option('swufp_settings',$s,false); $holds=(array)get_option('swufp_custom_holds',[]); unset($holds[$key]); update_option('swufp_custom_holds',$holds,false); $this->redirect('custom_approved');
+    }
+    private static function autoRule(array $s,string $key): ?array {
+        $r=$s['auto_custom'][$key]??null;
+        if (!is_array($r)||!is_string($r['kind']??null)||!is_string($r['action']??null)||!CustomForms::safeAction($r['kind'],$r['action'])||CustomForms::key($r['kind'],$r['action'])!==$key) return null;
+        foreach ((array)get_option('swufp_custom_holds',[]) as $held=>$v) if ($held===$key) return null;
+        // Never disable or change a trusted PHP declaration or explicit legacy mapping.
+        $declared=apply_filters('swufp_dedicated_form_handlers',[]);
+        foreach (array_merge((array)$s['custom'],is_array($declared)?$declared:[]) as $other) if (is_array($other)&&($other['kind']??null)===$r['kind']&&($other['action']??null)===$r['action']) return null;
+        return $r;
+    }
+    public function previewCustom(): void {
+        $this->guard('swufp_preview_custom'); $s=Settings::get(); $key=self::text($_POST['handler']??''); $r=self::autoRule($s,$key);
+        if (!$r||!Settings::enabled('custom')) $this->redirect('custom_invalid');
+        $s['auto_custom'][$key]=['kind'=>$r['kind'],'action'=>$r['action'],'preview'=>true];
+        update_option('swufp_settings',$s,false); $this->redirect('custom_preview');
+    }
+    public function previewTest(): void {
+        if (($_SERVER['REQUEST_METHOD']??'')!=='POST'||!current_user_can('manage_options')) wp_send_json_error(['message'=>'Not authorized.'],403);
+        check_ajax_referer('swufp_preview_test','nonce');
+        $s=Settings::get(); $key=self::text($_POST['handler']??''); $r=self::autoRule($s,$key);
+        if (!$r||empty($r['preview'])||!Settings::enabled('custom')) wp_send_json_error(['message'=>'Preview is not active. Refresh the page.'],409);
+        $result=Verify::check(CustomForms::scope($r['kind'],$r['action']));
+        if (is_wp_error($result)) wp_send_json_error(['message'=>$result->get_error_message()],400);
+        $s['auto_custom'][$key]['preview_proof']=CustomForms::previewFingerprint($r['kind'],$r['action']);
+        $s['auto_custom'][$key]['preview_time']=time();
+        update_option('swufp_settings',$s,false);
+        wp_send_json_success(['message'=>'Widget verified on this page. Return to Forms to enable enforcement.']);
+    }
+    public function activateCustom(): void {
+        $this->guard('swufp_activate_custom'); $s=Settings::get(); $key=self::text($_POST['handler']??''); $r=self::autoRule($s,$key);
+        if (!$r||!Settings::enabled('custom')||empty($_POST['reviewed'])) $this->redirect('custom_invalid');
+        if (!CustomForms::previewVerified($r)) $this->redirect('custom_not_tested');
+        $s['auto_custom'][$key]=['kind'=>$r['kind'],'action'=>$r['action']];
+        update_option('swufp_settings',$s,false); $this->redirect('custom_enabled');
     }
     public function removeCustom(): void {
         $this->guard('swufp_remove_custom'); $s=Settings::get();
@@ -170,9 +206,10 @@ final class Admin {
     }
     private static function customPanel(array $s,array $inv): void { $holds=(array)get_option('swufp_custom_holds',[]); ?>
         <section class="swufp-card"><h3>Custom forms</h3><p>Dedicated submission handlers are discovered automatically. Approve only after testing every caller; shared endpoints and custom JavaScript may need a developer integration.</p>
-        <?php foreach ($s['auto_custom'] as $key=>$rule) { ?><div class="swufp-line"><div><strong><?php echo esc_html($key); ?></strong><small><?php echo isset($holds[$key])?'Paused: '.esc_html($holds[$key]['reason']).'. Remove, clear stale observations and review again.':'Approved handler'; ?></small></div><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="swufp_remove_custom"><input type="hidden" name="handler" value="<?php echo esc_attr($key); ?>"><?php wp_nonce_field('swufp_remove_custom'); ?><button class="swufp-btn swufp-btn-secondary" type="submit">Remove</button></form></div><?php } ?>
+        <?php foreach ($s['auto_custom'] as $key=>$rule) { $held=isset($holds[$key]); $preview=!empty($rule['preview']); $enabled=Settings::enabled('custom'); $verified=$preview&&CustomForms::previewVerified($rule); ?><div class="swufp-candidate"><div class="swufp-line"><div><strong><?php echo esc_html($key); ?></strong><small><?php echo esc_html($held?'Safety hold: '.$holds[$key]['reason'].'. Remove, clear stale observations and review again.':(!$enabled?'Inactive — enable Custom forms protection first.':($preview?($verified?'Preview verified — enforcement is OFF.':'Widget preview — enforcement is OFF.'):'Enforcement active — test the original form.'))); ?></small></div><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="swufp_remove_custom"><input type="hidden" name="handler" value="<?php echo esc_attr($key); ?>"><?php wp_nonce_field('swufp_remove_custom'); ?><button class="swufp-btn swufp-btn-secondary" type="submit">Remove</button></form></div>
+        <?php if (!$held&&$enabled&&self::autoRule($s,$key)) { if ($preview) { ?><p>Clear page/CDN caches. Visit the form while signed in, then click Verify widget below the challenge. Check the form in a private browser before enabling.</p><?php if ($verified) { ?><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="swufp_activate_custom"><input type="hidden" name="handler" value="<?php echo esc_attr($key); ?>"><?php wp_nonce_field('swufp_activate_custom'); ?><label class="swufp-check"><input type="checkbox" name="reviewed" value="1" required><span>All callers and logged-out rendering tested; caches cleared. Ready to enforce.</span></label><button type="submit" class="swufp-btn swufp-btn-primary">Enable enforcement</button></form><?php } } else { ?><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="swufp_preview_custom"><input type="hidden" name="handler" value="<?php echo esc_attr($key); ?>"><?php wp_nonce_field('swufp_preview_custom'); ?><button class="swufp-btn swufp-btn-secondary" type="submit">Test widget safely (pause this handler)</button></form><?php } } ?></div><?php } ?>
         <?php $shown=[]; foreach ($inv as $id=>$r) { if ($r['status']!=='Custom handler candidate'||!CustomForms::safeAction($r['kind']??'',$r['handler']??'')) continue; $key=CustomForms::key($r['kind'],$r['handler']); if (isset($shown[$key])||isset($s['auto_custom'][$key])) continue; $shown[$key]=true; ?>
-        <form class="swufp-candidate" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="swufp_approve_custom"><input type="hidden" name="record" value="<?php echo esc_attr($id); ?>"><?php wp_nonce_field('swufp_approve_custom'); ?><div class="swufp-line"><div><strong><?php echo esc_html($r['path']); ?></strong><small><?php echo esc_html($key); ?></small></div><button class="swufp-btn swufp-btn-primary" type="submit" <?php disabled(!Settings::active()); ?>>Protect</button></div><label class="swufp-check"><input type="checkbox" name="reviewed" value="1" required><span>Tested all callers on staging; no existing CAPTCHA, payment or automated clients use this handler.</span></label></form>
+        <form class="swufp-candidate" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="swufp_approve_custom"><input type="hidden" name="record" value="<?php echo esc_attr($id); ?>"><?php wp_nonce_field('swufp_approve_custom'); ?><div class="swufp-line"><div><strong><?php echo esc_html($r['path']); ?></strong><small><?php echo esc_html($key); ?></small></div><button class="swufp-btn swufp-btn-primary" type="submit" <?php disabled(!Settings::active()); ?>>Preview widget</button></div><label class="swufp-check"><input type="checkbox" name="reviewed" value="1" required><span>Tested all callers on staging; no existing CAPTCHA, payment or automated clients use this handler.</span></label></form>
         <?php } if (!$shown && !$s['auto_custom']) { ?><p class="swufp-muted">No eligible handlers observed yet.</p><?php } if ($s['custom']) { ?><details><summary>Existing developer mappings</summary><p>Preserved from earlier versions. Use Pause protection or disable the Custom forms integration to stop these rules.</p><?php foreach ($s['custom'] as $r) echo '<p><code>'.esc_html(implode('|',[$r['kind'],$r['action'],$r['selector']])).'</code></p>'; ?></details><?php } ?></section><?php
     }
     public function export(): void {
@@ -193,8 +230,8 @@ final class Admin {
         $tabs=['overview'=>'Protection','forms'=>'Forms','updates'=>'Updates'];
         $tab=self::text($_GET['tab']??'overview'); if (!isset($tabs[$tab])) $tab='overview';
         $notice=self::text($_GET['swufp_notice']??'');
-        $notices=['saved'=>'Settings saved.','credentials_saved'=>'Credentials saved. Verify the connection before enabling protection.','enabled'=>'Protection settings saved. Clear page caches and test submissions.','paused'=>'Protection paused. Clear page caches.','invalid'=>'Invalid settings. No changes saved.','needs_test'=>'Verify credentials and confirm staging tests.','needs_keys'=>'Verify Cloudflare first.','needs_adapters'=>'Select at least one integration.','needs_review'=>'Confirm staging tests for newly enabled integrations.','needs_conflict'=>'Review the existing security plugin and confirm compatibility.','emergency'=>'Remove the emergency override before enabling protection.','test_passed'=>'Cloudflare verified successfully.','test_failed'=>'Verification failed. Check the keys and hostname, then retry.','cleared'=>'Form inventory cleared.','checked'=>'Update check completed.','custom_approved'=>'Handler approved. Clear caches and test every caller.','custom_removed'=>'Handler protection removed. Clear caches.','custom_invalid'=>'Handler not approved. Check recent discovery, conflicts and staging review.'];
-        $bad=in_array($notice,['invalid','needs_test','needs_keys','needs_adapters','needs_review','needs_conflict','emergency','test_failed','custom_invalid'],true);
+        $notices=['saved'=>'Settings saved.','credentials_saved'=>'Credentials saved. Verify the connection before enabling protection.','enabled'=>'Protection settings saved. Clear page caches and test submissions.','paused'=>'Protection paused. Clear page caches.','invalid'=>'Invalid settings. No changes saved.','needs_test'=>'Verify credentials and confirm staging tests.','needs_keys'=>'Verify Cloudflare first.','needs_adapters'=>'Select at least one integration.','needs_review'=>'Confirm staging tests for newly enabled integrations.','needs_conflict'=>'Review the existing security plugin and confirm compatibility.','emergency'=>'Remove the emergency override before enabling protection.','test_passed'=>'Cloudflare verified successfully.','test_failed'=>'Verification failed. Check the keys and hostname, then retry.','cleared'=>'Form inventory cleared.','checked'=>'Update check completed.','custom_approved'=>'Widget preview enabled. Enforcement is OFF. Clear caches, visit the form and verify the widget.', 'custom_preview'=>'Enforcement paused for this handler. Clear caches and verify the preview widget.', 'custom_enabled'=>'Enforcement enabled. Clear page/CDN caches again and test valid and invalid submissions.', 'custom_not_tested'=>'Verify the preview widget before enabling enforcement.','custom_removed'=>'Handler protection removed. Clear caches.','custom_invalid'=>'Handler not approved. Check recent discovery, conflicts and staging review.'];
+        $bad=in_array($notice,['invalid','needs_test','needs_keys','needs_adapters','needs_review','needs_conflict','emergency','test_failed','custom_invalid','custom_not_tested'],true);
         $tested=self::tested($s); $hasKeys=Settings::key('site_key')!==''&&Settings::key('secret_key')!==''; $conflict=Settings::conflict();
         $emergency=defined('SITEWORKS_UFP_DISABLE_PROTECTION')&&SITEWORKS_UFP_DISABLE_PROTECTION;
         $active=Settings::active()&&(!$conflict||$s['conflict_ack'])&&!empty($s['adapters']);

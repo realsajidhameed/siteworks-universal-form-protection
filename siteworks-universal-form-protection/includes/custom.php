@@ -22,16 +22,24 @@ final class CustomForms {
         // Trusted PHP integrations may explicitly declare dedicated form handlers.
         // The declaration is server-owned, never read from a public request.
         $declared=apply_filters('swufp_dedicated_form_handlers',[]);
-        foreach (array_merge((array)$s['auto_custom'],is_array($declared)?$declared:[]) as $r) {
+        // Trusted declarations and legacy mappings remain enforcing. Only administrator-approved rules can be preview-only.
+        foreach (array_merge(is_array($declared)?array_map(static function($r){ if (is_array($r)) unset($r['preview']); return $r; },$declared):[],(array)$s['auto_custom']) as $r) {
             if (!is_array($r)||!is_string($r['kind']??null)||!is_string($r['action']??null)||!self::safeAction($r['kind'],$r['action'])) continue;
             $key=self::key($r['kind'],$r['action']);
-            if (!isset($rules[$key]) && !isset($holds[$key])) $rules[$key]=['kind'=>$r['kind'],'action'=>$r['action'],'selector'=>''];
+            if (!isset($rules[$key]) && !isset($holds[$key])) $rules[$key]=['kind'=>$r['kind'],'action'=>$r['action'],'selector'=>'','preview'=>!empty($r['preview'])];
         }
         foreach ($holds as $key=>$hold) unset($rules[$key]);
         return self::$resolved=array_values($rules);
     }
+    public static function previewFingerprint(string $kind,string $action): string {
+        return hash_hmac('sha256',self::scope($kind,$action).'|'.Settings::fingerprint(Settings::key('site_key'),Settings::key('secret_key'),Settings::hostname()),wp_salt('auth'));
+    }
+    public static function previewVerified(array $r): bool {
+        return !empty($r['preview']) && is_string($r['preview_proof']??null) && hash_equals(self::previewFingerprint($r['kind'],$r['action']),$r['preview_proof']) && (int)($r['preview_time']??0)>=time()-3600 && (int)($r['preview_time']??0)<=time();
+    }
     public static function register(): void {
         foreach (self::rules() as $r) {
+            if (!empty($r['preview'])) continue; // No submission enforcement until explicitly activated.
             $hooks=$r['kind']==='ajax'?['wp_ajax_','wp_ajax_nopriv_']:['admin_post_','admin_post_nopriv_'];
             foreach ($hooks as $prefix) add_action($prefix.$r['action'],static function() use ($r){
                 if (($_SERVER['REQUEST_METHOD']??'')!=='POST') wp_die('POST required.','',['response'=>405]);

@@ -100,4 +100,13 @@ $GLOBALS['options']['swufp_settings']['exclusions']=['developer:theme_contact'];
 check('Developer form exclusion preserves original submission',DeveloperForm::validate('theme_contact',false,'')===true);
 $GLOBALS['options']['swufp_settings']['mode']='discovery';(new ReflectionProperty(Settings::class,'cached'))->setValue(null,null);
 check('Discovery mode developer API has no enforcement',DeveloperForm::validate('other',false,'')===true&&DeveloperForm::render('other')==='');
+// Preview rules render but never install a submission gate. Existing rules remain enforcing.
+$GLOBALS['options']['swufp_settings']['mode']='smart';$GLOBALS['options']['swufp_settings']['adapters']=['custom'];
+$GLOBALS['options']['swufp_custom_holds']=[];
+$GLOBALS['options']['swufp_settings']['auto_custom']=['post:freepack_getinfo'=>['kind'=>'post','action'=>'freepack_getinfo','preview'=>true],'post:site_contact'=>['kind'=>'post','action'=>'site_contact']];
+(new ReflectionProperty(Settings::class,'cached'))->setValue(null,null);$reflection->setValue(null,null);$GLOBALS['hooks']=[];CustomForms::register();
+$previewRules=array_column(CustomForms::rules(),null,'action');check('Preview remains available to frontend renderer',!empty($previewRules['freepack_getinfo']['preview']));
+check('Preview does not register a blocking submission hook',!isset($GLOBALS['hooks']['admin_post_nopriv_freepack_getinfo'])&&!isset($GLOBALS['hooks']['admin_post_freepack_getinfo']));
+check('Existing enforcing rule unaffected by preview',isset($GLOBALS['hooks']['admin_post_nopriv_site_contact']));
+check('Trusted declaration stays enforcing',isset($GLOBALS['hooks']['wp_ajax_nopriv_site_quote_request']));
 echo "$count assertions passed\n";

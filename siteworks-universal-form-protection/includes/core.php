@@ -90,9 +90,9 @@ final class Frontend {
         if (!is_admin()) {
             $data['endpoints']=['ajax'=>admin_url('admin-ajax.php'),'post'=>admin_url('admin-post.php')];
             $data['native']=Discovery::nativeForPage();
-            foreach (CustomForms::rules() as $r) $data['custom'][]=['selector'=>$r['selector'],'action'=>Verify::action(CustomForms::scope($r['kind'],$r['action'])),'kind'=>$r['kind'],'handler'=>$r['action']];
+            foreach (CustomForms::rules() as $r) $data['custom'][]=['selector'=>$r['selector'],'action'=>Verify::action(CustomForms::scope($r['kind'],$r['action'])),'kind'=>$r['kind'],'handler'=>$r['action'],'preview'=>!empty($r['preview'])];
         }
-        if (!is_admin() && current_user_can('manage_options')) { $data['discover']=true; $data['endpoint']=admin_url('admin-ajax.php'); $data['nonce']=wp_create_nonce('swufp_inventory'); }
+        if (!is_admin() && current_user_can('manage_options')) { $data['discover']=true; $data['endpoint']=admin_url('admin-ajax.php'); $data['nonce']=wp_create_nonce('swufp_inventory'); $data['previewNonce']=wp_create_nonce('swufp_preview_test'); }
         wp_add_inline_script('swufp-frontend','window.SWUFP_CONFIG = '.wp_json_encode($data,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).';','before');
     }
     public static function discovery(): void {
@@ -101,5 +101,21 @@ final class Frontend {
     public static function marker(string $scope): string {
         self::enqueue();
         return '<div class="swufp-challenge" data-swufp-action="'.esc_attr(Verify::action($scope)).'"><div class="swufp-widget"></div><input type="hidden" name="'.Verify::FIELD.'" value=""><p class="swufp-status" role="status" aria-live="polite"></p><a href="#" role="button" class="swufp-retry">'.esc_html__('Refresh security verification','siteworks-universal-form-protection').'</a><noscript>'.esc_html__('JavaScript is required for security verification.','siteworks-universal-form-protection').'</noscript></div>';
+    }
+}
+
+/** Best-effort local page-cache invalidation after deliberate protection changes. */
+final class PageCache {
+    private static bool $done=false;
+    public static function purge(): void {
+        if (self::$done) return;
+        self::$done=true;
+        foreach (['rocket_clean_domain','wp_cache_clear_cache'] as $callback) {
+            if (function_exists($callback)) { try { $callback(); } catch (\Throwable $e) { /* Admin still receives manual cache guidance. */ } }
+        }
+        if (function_exists('do_action')) {
+            try { do_action('litespeed_purge_all'); } catch (\Throwable $e) {}
+            try { do_action('swufp_protection_cache_changed'); } catch (\Throwable $e) {}
+        }
     }
 }

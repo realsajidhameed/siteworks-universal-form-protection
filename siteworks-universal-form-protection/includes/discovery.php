@@ -5,12 +5,19 @@ defined('ABSPATH') || exit;
 /** Read-only classification. Browser observations never authorize enforcement. */
 final class Discovery {
     public const TYPES=['Elementor','Contact Form 7','WPForms','Gravity Forms','Fluent Forms','Forminator','Ninja Forms','JetFormBuilder','JetEngine','WooCommerce','WordPress','Formidable Forms','Divi','Bricks','MailPoet','Mailchimp','WS Form','HappyForms','Custom','Iframe'];
-    public const STATUSES=['SiteWorks marker','Existing CAPTCHA indicator','Unclassified','Excluded','External frame','Possible conflict','Custom handler candidate','Native CAPTCHA available','Native CAPTCHA configured'];
+    public const STATUSES=['SiteWorks marker','Existing CAPTCHA indicator','Unclassified','Excluded','External frame','Possible conflict','Custom handler candidate','Native CAPTCHA available','Native CAPTCHA configured','Widget loading','Widget ready','Widget failed','Widget not inserted'];
     public const METHODS=['POST','GET','OTHER','UNKNOWN'];
     public const TRANSPORTS=['admin-post','admin-ajax','same-page','same-site','rest','external','javascript','frame','unknown'];
     public const CAPTCHA=['Turnstile','reCAPTCHA','hCaptcha','Other CAPTCHA','Multiple','None','Unknown'];
     public const REASONS=[
         'approved'=>'A SiteWorks widget marker is present. Test a real submission to confirm enforcement.',
+        'widget_loading'=>'Widget inserted; waiting for Cloudflare. This is not proof of enforcement.',
+        'widget_ready'=>'Cloudflare returned a browser token. Test the original form to confirm server-side enforcement.',
+        'widget_failed'=>'Widget could not generate a token. Check browser blockers, CSP, hostname, credentials and page cache. Pause enforcement if submissions are affected.',
+        'widget_missing'=>'The approved form matches the handler but the widget was not inserted. Check cache and browser console; pause enforcement while testing.',
+        'preview_ready'=>'Preview widget returned a token. Use its Verify widget button while signed in; enforcement is still off.',
+        'preview_loading'=>'Preview widget inserted; enforcement is off.',
+        'preview_failed'=>'Preview widget failed; original submissions remain unchanged.',
         'existing'=>'Existing CAPTCHA indicator. Leave the original integration unchanged; server enforcement is not proven by markup.',
         'conflict'=>'Possible overlap or missing widget on an approved handler. Review all callers before re-enabling.',
         'candidate'=>'Dedicated WordPress endpoint detected. Review and test every caller before approving.',

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6 — visible widgets and safer custom form activation
+- Always display custom-handler widgets; preserve appearance preferences for other adapters.
+- Stage newly approved handlers in non-enforcing preview mode; require a real server-verified challenge and explicit activation. Existing rules retain their enforcement until manually paused.
+- Add per-handler preview controls, render status, widget retry improvements, and best-effort local cache purge on settings changes. External CDN caches still require manual purge.
+- Preserve original form submissions, existing CAPTCHA exclusions, safety holds, and signed update configuration.
+
 ## 1.0.5 — FreePack inquiry compatibility
 - Recognize token-delimited getinfo, get_info and get-info action names in browser and server eligibility checks.
 - Align browser reserved-action prefix exclusions with the server.
